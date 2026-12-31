@@ -56,34 +56,41 @@
 `GET /mcp/servers` 응답에도 값은 절대 나오지 않습니다(변수 이름과 `hasSecrets` 여부만).
 이 파일들은 `.gitignore` 에 있어 공개 저장소·Vercel 사이트로 나가지 않습니다.
 
-## Google 로그인 (선택)
+## GitHub 로그인 (선택)
 
-사이드바 아래 **Google로 로그인** 버튼 — Supabase Auth(무료)를 사용합니다. 로그인은 선택이며,
+사이드바 아래 **GitHub로 로그인** 버튼 — Supabase Auth(무료)를 사용합니다. 로그인은 선택이며,
 **대화는 로그인 여부와 상관없이 항상 이 브라우저에만 저장**됩니다. (게스트 모드 그대로 사용 가능)
+로그인하면 GitHub 아바타·이름(또는 이메일)과 로그아웃 버튼이 표시됩니다.
 
-켜는 방법: `config.js` 의 값만 채우면 됩니다.
+현재 공개 사이트 상태: **GitHub 로그인 켜짐** (`githubLoginReady: true`, Supabase GitHub provider Enabled)
+
+- 현재 Supabase 프로젝트 URL: `https://cthdopxxgygcyhubmkjj.supabase.co`
+- GitHub OAuth Callback URL: `https://cthdopxxgygcyhubmkjj.supabase.co/auth/v1/callback`
+- 로그인 후 돌아올 주소: `https://local-ai-chat-quabo14s-projects.vercel.app`, `http://127.0.0.1:8765`
 
 ```js
 window.LOCAL_AI_CHAT_CONFIG = {
   supabaseUrl: 'https://<프로젝트-ref>.supabase.co',
   supabaseAnonKey: '<anon publishable key>',
-  googleLoginReady: true   // Google OAuth 클라이언트를 Supabase에 넣은 뒤 true 로
+  githubLoginReady: true,   // GitHub OAuth App 을 Supabase에 넣은 뒤 true 로
+  googleLoginReady: false   // Google 로그인은 나중에 쓸 수 있게 자리만 남겨 둠
 };
 ```
 
+처음부터 켜는 방법:
+
 1. Supabase 무료 프로젝트를 만듭니다. (Free 플랜: 활성 프로젝트 2개까지)
 2. **Project Settings → API Keys** 에서 `Project URL` 과 `publishable` 키를 `config.js` 에 넣습니다.
-3. **Authentication → Sign In / Providers → Google** 을 켜고, Google Cloud Console 에서 만든 OAuth 2.0 클라이언트의
-   Client IDs / Client Secret 을 넣습니다.
-   - Google Cloud Console → **승인된 리디렉션 URI** 에 `https://<프로젝트-ref>.supabase.co/auth/v1/callback` 추가
-4. **Authentication → URL Configuration → Redirect URLs** 에 사이트 주소(예: `https://local-ai-chat-quabo14s-projects.vercel.app`)를 추가합니다.
-5. `googleLoginReady: true` 로 바꿔 push 하면 Vercel 자동 재배포 후 버튼이 바로 동작합니다.
+3. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**:
+   - Homepage URL: 사이트 주소 (예: `https://local-ai-chat-quabo14s-projects.vercel.app`)
+   - Authorization callback URL: `https://<프로젝트-ref>.supabase.co/auth/v1/callback`
+   - Client ID 와 Client Secret 을 받습니다. (Client Secret 은 화면·저장소에 남기지 말고 Supabase에만 입력)
+4. **Authentication → Sign In / Providers → GitHub** 를 켜고 Client ID / Client Secret 을 넣고 Save.
+5. **Authentication → URL Configuration → Redirect URLs** 에 사이트 주소를 추가합니다.
+6. `githubLoginReady: true` 로 바꿔 push 하면 Vercel 자동 재배포 후 버튼이 바로 동작합니다.
 
-값이 비어 있거나 `googleLoginReady` 가 `false` 이면 버튼은 "설정 전 / 준비 중" 안내만 조용히 보여 주고,
-오류를 내지 않습니다. (현재 공개 사이트 상태: Supabase 프로젝트 `local-ai-chat` 연결됨, Google OAuth 클라이언트 등록 대기 — `googleLoginReady: false`)
-
-- 현재 Supabase 프로젝트 URL: `https://cthdopxxgygcyhubmkjj.supabase.co`
-- Google OAuth Callback URL: `https://cthdopxxgygcyhubmkjj.supabase.co/auth/v1/callback`
+값이 비어 있거나 `githubLoginReady` 가 `false` 이면 버튼은 "설정 전 / 준비 중" 안내만 조용히 보여 주고,
+오류를 내지 않습니다.
 
 
 ## 배포 (Vercel)
@@ -96,7 +103,7 @@ Framework Preset `Other`, Build Command 없음, Output Directory `.` 로 배포�
 
 ```
 index.html                 채팅 앱 (단일 파일, 외부 의존성 없음)
-config.js                  Google 로그인 설정 (Supabase URL / anon key)
+config.js                  로그인 설정 (Supabase URL / anon key / GitHub·Google 로그인 플래그)
 mcp-bridge.py              로컬 MCP 브리지 + Ollama 중계 (127.0.0.1:8765)
 mcp-config.example.json    MCP 서버 설정 예시
 start-local-ai.bat         Windows 런처 (브리지 실행 + 브라우저 열기)

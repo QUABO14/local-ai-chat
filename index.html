@@ -278,7 +278,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .sb-btn:hover { background: var(--sidebar-hover); color: var(--text); }
 .sb-btn .ic { width: 18px; height: 18px; }
 
-/* ---------- Google 로그인 (사이드바 하단) ---------- */
+/* ---------- GitHub 로그인 (사이드바 하단) ---------- */
 .auth-box { padding: 2px 2px 8px; }
 .auth-signin {
   width: 100%;
@@ -1360,6 +1360,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
   <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M20.5 15.5l-4.5-4.5-7.5 7.5"/></symbol>
   <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.58v3h3.88c2.27-2.09 3.54-5.17 3.54-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.76-2.11-6.7-4.96H1.29v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.29A7.2 7.2 0 0 1 4.92 12c0-.79.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l4.01-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 12 12 0 0 0 1.29 6.62l4.01 3.09C6.24 6.86 8.88 4.75 12 4.75z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4.5"/><path d="M16 16.5l4.5-4.5L16 7.5"/><path d="M20.5 12H9"/></symbol>
 </svg>
 
@@ -1382,9 +1383,9 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     <div class="conv-list" id="convList"></div>
     <div class="sb-foot">
       <div class="auth-box" id="authBox">
-        <button class="auth-signin" id="googleSignInBtn" type="button" title="Google 계정으로 로그인 (선택 — 로그인 없이도 대화는 이 브라우저에 저장됩니다)">
-          <svg class="ic" aria-hidden="true"><use href="#i-google"/></svg>
-          <span>Google로 로그인</span>
+        <button class="auth-signin" id="githubSignInBtn" type="button" title="GitHub 계정으로 로그인 (선택 — 로그인 없이도 대화는 이 브라우저에 저장됩니다)">
+          <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>
+          <span>GitHub로 로그인</span>
         </button>
         <div class="auth-user" id="authUser" hidden>
           <img class="auth-avatar" id="authAvatar" alt="" width="30" height="30" referrerpolicy="no-referrer" hidden>
@@ -4439,9 +4440,10 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
   }
 
   /* ============================================================
-     Google 로그인 (Supabase Auth · 선택 기능)
+     GitHub 로그인 (Supabase Auth · 선택 기능)
      - 대화는 로그인 여부와 상관없이 항상 이 브라우저(localStorage)에만 저장된다.
      - config.js 의 supabaseUrl / supabaseAnonKey 가 비어 있으면 안내만 보여 준다.
+     - Google 로그인 설정(googleLoginReady)은 나중에 쓸 수 있게 config 에만 남겨 둔다.
      ============================================================ */
   var AUTH = { client: null, session: null, busy: false, libPromise: null, error: '' };
 
@@ -4450,7 +4452,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     var url = String(c.supabaseUrl || '').trim().replace(/\/+$/, '');
     var key = String(c.supabaseAnonKey || '').trim();
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || !key) return null;
-    return { url: url, key: key, googleReady: c.googleLoginReady === true };
+    return { url: url, key: key, githubReady: c.githubLoginReady === true, googleReady: c.googleLoginReady === true };
   }
 
   function loadSupabaseLib() {
@@ -4499,7 +4501,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
   }
 
   function renderAuthUI() {
-    var btn = $('#googleSignInBtn');
+    var btn = $('#githubSignInBtn');
     var user = $('#authUser');
     var note = $('#authNote');
     if (!btn || !user || !note) return;
@@ -4509,19 +4511,19 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
       user.hidden = false;
       var u = sess.user;
       var meta = u.user_metadata || {};
-      var name = meta.full_name || meta.name || (u.email ? String(u.email).split('@')[0] : 'Google 사용자');
+      var name = meta.full_name || meta.name || meta.user_name || (u.email ? String(u.email).split('@')[0] : 'GitHub 사용자');
       var avatar = meta.avatar_url || meta.picture || '';
       $('#authName').textContent = name;
-      $('#authEmail').textContent = u.email || '';
+      $('#authEmail').textContent = u.email || (meta.user_name ? '@' + meta.user_name : '');
       var img = $('#authAvatar');
       if (avatar) { img.src = avatar; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
-      note.textContent = '로그인됨 · 대화는 계속 이 브라우저에만 저장됩니다.';
+      note.textContent = 'GitHub 로그인됨 · 대화는 계속 이 브라우저에만 저장됩니다.';
     } else {
       btn.hidden = false;
       user.hidden = true;
       var cfgNow = authConfig();
-      if (!cfgNow) note.textContent = '대화는 이 브라우저에만 저장됩니다. (Google 로그인은 아직 설정 전)';
-      else if (!cfgNow.googleReady) note.textContent = '대화는 이 브라우저에만 저장됩니다. (Google 로그인 준비 중)';
+      if (!cfgNow) note.textContent = '대화는 이 브라우저에만 저장됩니다. (GitHub 로그인은 아직 설정 전)';
+      else if (!cfgNow.githubReady) note.textContent = '대화는 이 브라우저에만 저장됩니다. (GitHub 로그인 준비 중)';
       else if (AUTH.error) note.textContent = '로그인 정보를 불러오지 못했어요: ' + AUTH.error;
       else note.textContent = '대화는 이 브라우저에만 저장됩니다.';
     }
@@ -4530,7 +4532,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
   function initAuth() {
     renderAuthUI();
     var cfg0 = authConfig();
-    if (!cfg0 || !cfg0.googleReady || window.location.protocol === 'file:') return;
+    if (!cfg0 || !cfg0.githubReady || window.location.protocol === 'file:') return;
     ensureAuthClient().then(function (client) {
       return client.auth.getSession();
     }).then(function (res) {
@@ -4542,24 +4544,25 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     });
   }
 
-  function handleGoogleSignIn() {
+  function handleGithubSignIn() {
     var setup = $('#authSetup');
     var cfg = authConfig();
     if (!cfg) {
       if (setup) {
-        setup.innerHTML = '<b>Google 로그인은 아직 설정 전이에요</b><br>' +
+        setup.innerHTML = '<b>GitHub 로그인은 아직 설정 전이에요</b><br>' +
           '이 사이트에 Supabase 프로젝트 키(<code>supabaseUrl</code>, <code>supabaseAnonKey</code>)가 아직 연결되지 않았습니다.<br>' +
           '로그인 없이도 대화는 이 브라우저에만 저장되며 모든 기능을 그대로 쓸 수 있어요.';
         setup.hidden = !setup.hidden;
       }
       return;
     }
-    if (!cfg.googleReady) {
+    if (!cfg.githubReady) {
       if (setup) {
-        setup.innerHTML = '<b>Google 로그인은 준비 중이에요</b><br>' +
-          'Supabase 프로젝트는 연결됐지만, <b>Google OAuth Client ID·Secret</b> 이 아직 등록되지 않았어요.<br>' +
-          'Google Cloud Console 에서 OAuth 클라이언트를 만들어 Supabase → Authentication → Providers → Google 에 넣고, ' +
-          '<code>config.js</code> 의 <code>googleLoginReady: true</code> 로 바꾸면 바로 켜집니다.<br>' +
+        setup.innerHTML = '<b>GitHub 로그인은 준비 중이에요</b><br>' +
+          'Supabase 프로젝트는 연결됐지만, <b>GitHub OAuth App</b> 의 Client ID·Secret 이 아직 등록되지 않았어요.<br>' +
+          'GitHub → Settings → Developer settings → OAuth Apps 에서 앱을 만들고, ' +
+          'Supabase → Authentication → Sign In / Providers → GitHub 에 넣은 다음 ' +
+          '<code>config.js</code> 의 <code>githubLoginReady: true</code> 로 바꾸면 바로 켜집니다.<br>' +
           '로그인 없이도 대화는 이 브라우저에만 저장되며 모든 기능을 그대로 쓸 수 있어요.';
         setup.hidden = !setup.hidden;
       }
@@ -4567,7 +4570,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     }
     if (setup) setup.hidden = true;
     if (window.location.protocol === 'file:') {
-      toast('file:// 로 연 화면에서는 Google 로그인을 쓸 수 없어요. https 주소로 열어 주세요');
+      toast('file:// 로 연 화면에서는 GitHub 로그인을 쓸 수 없어요. https 주소로 열어 주세요');
       return;
     }
     if (AUTH.busy) return;
@@ -4575,18 +4578,18 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     AUTH.error = '';
     ensureAuthClient().then(function (client) {
       return client.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } }
+        provider: 'github',
+        options: { redirectTo: window.location.origin }
       });
     }).then(function (res) {
       AUTH.busy = false;
       if (res && res.error) throw res.error;
-      // 성공하면 브라우저가 Google 로그인 화면으로 이동한다.
+      // 성공하면 브라우저가 GitHub 로그인 화면으로 이동한다.
     }).catch(function (e) {
       AUTH.busy = false;
       AUTH.error = (e && e.message) ? e.message : String(e);
       renderAuthUI();
-      toast('Google 로그인을 시작하지 못했어요: ' + AUTH.error);
+      toast('GitHub 로그인을 시작하지 못했어요: ' + AUTH.error);
     });
   }
 
@@ -4619,7 +4622,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     $('#backdrop').addEventListener('click', closeMobileNav);
     $('#newChatBtn').addEventListener('click', newChat);
     $('#settingsBtn').addEventListener('click', openSettings);
-    $('#googleSignInBtn').addEventListener('click', handleGoogleSignIn);
+    $('#githubSignInBtn').addEventListener('click', handleGithubSignIn);
     $('#authLogoutBtn').addEventListener('click', handleLogout);
     $('#themeToggle').addEventListener('click', toggleTheme);
     $('#clearChatBtn').addEventListener('click', clearCurrentChat);

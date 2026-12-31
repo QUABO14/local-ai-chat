@@ -1,37 +1,32 @@
 /* ============================================================
-   사이트 설정 (Google 로그인을 켜려면 이 파일만 고치면 됩니다)
+   사이트 설정 (로그인 설정은 이 파일만 고치면 됩니다)
    ------------------------------------------------------------
    Supabase 프로젝트: local-ai-chat  (ref: cthdopxxgygcyhubmkjj)
      supabaseUrl     : https://cthdopxxgygcyhubmkjj.supabase.co
      supabaseAnonKey : publishable key — 브라우저에 공개해도 되는 키입니다.
 
-   지금 상태: Supabase 프로젝트는 연결됐고, Google OAuth 클라이언트만
-   아직 등록되지 않았습니다 (googleLoginReady: false).
-   버튼을 눌러 "준비 중" 안내만 보여 주고, 대화는 로그인 없이
-   항상 이 브라우저(localStorage)에만 저장됩니다.
+   지금 상태: GitHub 로그인 켜짐 (githubLoginReady: true).
+     · GitHub OAuth App (Local AI Chat)
+       - Homepage URL              : https://local-ai-chat-quabo14s-projects.vercel.app
+       - Authorization callback URL: https://cthdopxxgygcyhubmkjj.supabase.co/auth/v1/callback
+     · Supabase → Authentication → Sign In / Providers → GitHub: Enabled
+     · Supabase → Authentication → URL Configuration
+       - Site URL     : https://local-ai-chat-quabo14s-projects.vercel.app
+       - Redirect URLs: https://local-ai-chat-quabo14s-projects.vercel.app , http://127.0.0.1:8765
+     · Google OAuth 클라이언트는 아직 등록하지 않았습니다 (googleLoginReady: false).
+       나중에 켤 때는 Google Cloud Console 에서 OAuth 2.0 클라이언트를 만들어
+       승인된 리디렉션 URI 에 위 callback 주소를 넣고, Supabase → Authentication →
+       Sign In / Providers → Google 에 Client ID·Secret 을 넣은 뒤
+       googleLoginReady 를 true 로 바꾸면 됩니다.
 
-   === Google 로그인 켜는 방법 (1~2분) ===
-   1) Google Cloud Console (https://console.cloud.google.com/apis/credentials)
-      에서 OAuth 2.0 클라이언트 ID (웹 애플리케이션) 를 만듭니다.
-      · 승인된 리디렉션 URI:
-        https://cthdopxxgygcyhubmkjj.supabase.co/auth/v1/callback
-      ※ Google Cloud Console 에 접근 가능한 Google 계정이 필요합니다.
-   2) Supabase 대시보드 → Authentication → Sign In / Providers → Google:
-      · Client IDs      : 1)에서 받은 Client ID
-      · Client Secret   : 1)에서 받은 Client Secret
-      · Enable Sign in with Google 켜고 Save
-   3) Supabase → Authentication → URL Configuration → Redirect URLs 에
-        https://local-ai-chat-quabo14s-projects.vercel.app
-      을 추가 (Site URL 도 같은 주소로 두면 좋아요)
-   4) 이 파일의 googleLoginReady 를 true 로 바꾸고 GitHub 에 push 하면
-      Vercel 이 자동 재배포하고, 버튼이 바로 동작합니다.
-
+   대화는 로그인 없이(게스트 모드)도 항상 이 브라우저(localStorage)에만 저장됩니다.
    ※ 다른 사이트에 이 앱을 셀프 호스팅해도 됩니다. 그때는 supabaseUrl /
-     supabaseAnonKey 를 자기 Supabase 프로젝트 값으로 바꾸고
+     supabaseAnonKey 를 자기 Supabase 프로젝트 값으로 바꾸고,
      Redirect URLs 에 자기 사이트 주소를 추가하세요.
    ============================================================ */
 window.LOCAL_AI_CHAT_CONFIG = {
   supabaseUrl: 'https://cthdopxxgygcyhubmkjj.supabase.co',
   supabaseAnonKey: 'sb_publishable_XnHnOm7ZU495m19M43ND4g_2a1FKEBh',
+  githubLoginReady: true,
   googleLoginReady: false
 };
