@@ -1,0 +1,87 @@
+{
+  "_readme": [
+    "로컬 AI 채팅 MCP 브리지 설정 파일 (mcp-config.example.json)",
+    "start-local-ai.bat 을 처음 실행하면 이 파일이 mcp-config.json 으로 자동 복사됩니다.",
+    "비밀 키(토큰)는 이 파일에 직접 적지 말고 Windows 환경변수로 설정한 뒤 ${변수이름} 으로 참조하세요.",
+    "예) PowerShell: setx GITHUB_PERSONAL_ACCESS_TOKEN \"ghp_...\"  → 새 창부터 적용",
+    "모든 서버는 기본 enabled:false (꺼짐) 상태입니다. 채팅 화면 오른쪽 위 MCP 버튼에서 켜고 끌 수 있습니다.",
+    "qwen2.5:3b 처럼 작은 모델은 한 번에 1~2개 서버만 켜는 것이 도구 선택 정확도에 좋습니다.",
+    "각 서버 항목의 note 에 준비 방법이 적혀 있습니다."
+  ],
+  "ollama_url": "http://localhost:11434",
+  "connect_timeout_sec": 30,
+  "tool_timeout_sec": 120,
+  "servers": {
+    "roblox_studio": {
+      "name": "Roblox Studio",
+      "description": "Roblox Studio에 열려 있는 게임의 구조를 읽고 수정합니다. (로컬 stdio)",
+      "note": "Studio에서 Assistant → ... → Manage MCP Servers → 'Enable Studio as MCP server' 를 먼저 켜야 %LOCALAPPDATA%\\Roblox\\mcp.bat 이 동작합니다. 실행 명령: cmd.exe /c \"%LOCALAPPDATA%\\Roblox\\mcp.bat\"",
+      "transport": "stdio",
+      "command": "cmd.exe",
+      "args": ["/c", "%LOCALAPPDATA%\\Roblox\\mcp.bat"],
+      "env": {},
+      "enabled": false
+    },
+    "github": {
+      "name": "GitHub",
+      "description": "GitHub 저장소·이슈·PR 를 조회/작성합니다. (공식 원격 MCP, Streamable HTTP)",
+      "note": "PowerShell에서 먼저 토큰을 환경변수로 설정하세요: setx GITHUB_PERSONAL_ACCESS_TOKEN \"ghp_...\" → 새 창부터 적용. 읽기만 원하면 url 끝에 /readonly 를 붙이세요: https://api.githubcopilot.com/mcp/readonly . 로컬(Docker) 서버로 돌리고 싶으면 _alternative_stdio 참고.",
+      "transport": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
+      },
+      "enabled": false,
+      "_alternative_stdio": {
+        "transport": "stdio",
+        "command": "docker",
+        "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server"],
+        "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PERSONAL_ACCESS_TOKEN}" },
+        "note": "Docker Desktop 이 있어야 동작합니다. 또는 npx 커뮤니티 서버 예: command=npx, args=[\"-y\", \"@modelcontextprotocol/server-github\"]"
+      }
+    },
+    "forgegui": {
+      "name": "ForgeGUI",
+      "description": "ForgeGUI ForgeMCP: 에셋 라이브러리 검색, 생성, 로블록스 게시 등. (원격 MCP, Streamable HTTP)",
+      "note": "크레딧 소모 가능! 먼저 읽기 전용(library:read — Search Asset Library) 권한만 있는 FORGEGUI_API_KEY 를 쓰세요: setx FORGEGUI_API_KEY \"fgmcp_...\" . 공식 OAuth 방식(헤더 없음)은 url 을 https://forgegui.com/mcp 로 바꾸고 headers 를 {} 로 두면 됩니다. 화면의 '읽기 전용 자동 승인'은 꺼 두는 것을 권장합니다.",
+      "transport": "http",
+      "url": "https://azyjlkhpdgafuobyxoax.supabase.co/functions/v1/forgegui-mcp",
+      "headers": {
+        "Authorization": "Bearer ${FORGEGUI_API_KEY}"
+      },
+      "enabled": false
+    },
+    "tripo": {
+      "name": "Tripo (직접 입력)",
+      "description": "Tripo 3D 생성 MCP — 공식/커뮤니티 MCP 주소를 직접 넣어 활성화하세요.",
+      "note": "자리표시자(placeholder)입니다. Tripo 공식 문서나 사용 중인 커뮤니티 MCP 의 원격 URL 을 url 에 넣고, headers 에 \"Authorization\": \"Bearer ${TRIPO_API_KEY}\" 를 추가한 뒤 enabled 를 true 로 바꾸세요. 또는 stdio 방식이면 command/args 를 넣으세요 (env: {\"TRIPO_API_KEY\": \"${TRIPO_API_KEY}\"}). PowerShell: setx TRIPO_API_KEY \"...\" . 3D 생성은 크레딧을 소모하니 승인 카드에서 실행 전 꼭 확인하세요.",
+      "transport": "http",
+      "url": "https://YOUR-TRIPO-MCP-ENDPOINT.example/mcp",
+      "headers": {
+        "Authorization": "Bearer ${TRIPO_API_KEY}"
+      },
+      "enabled": false
+    },
+    "higgsfield": {
+      "name": "Higgsfield (직접 입력)",
+      "description": "Higgsfield 영상·이미지 생성 MCP — 공식 MCP 주소를 직접 넣어 활성화하세요.",
+      "note": "자리표시자(placeholder)입니다. Higgsfield 공식 문서의 MCP URL(또는 로컬 명령)을 url/command 에 넣고 \"Authorization\": \"Bearer ${HIGGSFIELD_API_KEY}\" 헤더를 추가한 뒤 enabled 를 true 로 바꾸세요. PowerShell: setx HIGGSFIELD_API_KEY \"...\" . 영상 생성은 유료 크레딧을 소모하니 승인 카드에서 실행 전 꼭 확인하세요.",
+      "transport": "http",
+      "url": "https://YOUR-HIGGSFIELD-MCP-ENDPOINT.example/mcp",
+      "headers": {
+        "Authorization": "Bearer ${HIGGSFIELD_API_KEY}"
+      },
+      "enabled": false
+    },
+    "filesystem": {
+      "name": "Filesystem (로컬 폴더)",
+      "description": "지정한 로컬 폴더의 파일을 읽고 씁니다. (선택, npx 필요, 기본 꺼짐)",
+      "note": "Node.js(npx)가 필요합니다. args 마지막의 경로를 실제로 허용할 폴더로 바꾸세요 (예: C:\\Users\\이름\\Documents). 쓰기 권한도 있으니 꼭 필요한 폴더만 지정하세요.",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\Users\\YOUR_NAME\\Documents"],
+      "env": {},
+      "enabled": false
+    }
+  }
+}

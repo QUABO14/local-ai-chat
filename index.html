@@ -1,0 +1,4403 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>로컬 AI 채팅</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23171717'/%3E%3Cpath d='M12 2.5Q12.9 10.1 20.5 12Q12.9 13.9 12 21.5Q11.1 13.9 3.5 12Q11.1 10.1 12 2.5Z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="config.js"></script>
+<script>
+try {
+  var __s = JSON.parse(localStorage.getItem('local-ai-chat.settings.v1') || '{}');
+  document.documentElement.setAttribute('data-theme', __s && __s.theme === 'light' ? 'light' : 'dark');
+} catch (e) {}
+</script>
+<style>
+/* ============================================================
+   Tokens
+   ============================================================ */
+:root {
+  --mono: ui-monospace, 'Cascadia Code', 'Cascadia Mono', Consolas, 'SF Mono', Menlo, 'Droid Sans Mono', monospace;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #212121;
+  --sidebar: #171717;
+  --sidebar-hover: #242424;
+  --sidebar-active: #2f2f2f;
+  --text: #ececec;
+  --text-2: #c9c9c9;
+  --muted: #9b9b9b;
+  --faint: #757575;
+  --border: rgba(255, 255, 255, .09);
+  --border-strong: rgba(255, 255, 255, .17);
+  --hover: rgba(255, 255, 255, .07);
+  --active: rgba(255, 255, 255, .12);
+  --composer: #2f2f2f;
+  --composer-border: rgba(255, 255, 255, .05);
+  --bubble: #2f2f2f;
+  --bubble-text: #ececec;
+  --code-bg: #0f0f0f;
+  --code-head: #1a1a1a;
+  --inline-code-bg: rgba(255, 255, 255, .1);
+  --modal: #2b2b2b;
+  --overlay: rgba(0, 0, 0, .62);
+  --accent: #10a37f;
+  --link: #7ab3ff;
+  --danger: #f87171;
+  --danger-btn: #dc2626;
+  --warn-bg: rgba(245, 158, 11, .08);
+  --warn-border: rgba(245, 158, 11, .32);
+  --warn-text: #f0c987;
+  --btn-primary-bg: #ffffff;
+  --btn-primary-fg: #171717;
+  --send-bg: #ffffff;
+  --send-fg: #171717;
+  --send-disabled-bg: rgba(255, 255, 255, .22);
+  --send-disabled-fg: #171717;
+  --shadow: 0 16px 40px rgba(0, 0, 0, .5);
+  --scroll: rgba(255, 255, 255, .18);
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --sidebar: #f9f9f9;
+  --sidebar-hover: #ececec;
+  --sidebar-active: #e5e5e5;
+  --text: #0d0d0d;
+  --text-2: #3c3c3c;
+  --muted: #6b6b6b;
+  --faint: #8e8e8e;
+  --border: rgba(0, 0, 0, .09);
+  --border-strong: rgba(0, 0, 0, .2);
+  --hover: rgba(0, 0, 0, .055);
+  --active: rgba(0, 0, 0, .09);
+  --composer: #f4f4f4;
+  --composer-border: rgba(0, 0, 0, .05);
+  --bubble: #f0f0f0;
+  --bubble-text: #0d0d0d;
+  --code-bg: #f6f8fa;
+  --code-head: #e9edf1;
+  --inline-code-bg: rgba(0, 0, 0, .065);
+  --modal: #ffffff;
+  --overlay: rgba(0, 0, 0, .4);
+  --accent: #0f8f70;
+  --link: #1a6fd4;
+  --danger: #dc2626;
+  --danger-btn: #dc2626;
+  --warn-bg: #fff8e6;
+  --warn-border: #efd08e;
+  --warn-text: #6f4a00;
+  --btn-primary-bg: #0d0d0d;
+  --btn-primary-fg: #ffffff;
+  --send-bg: #0d0d0d;
+  --send-fg: #ffffff;
+  --send-disabled-bg: rgba(0, 0, 0, .16);
+  --send-disabled-fg: #ffffff;
+  --shadow: 0 16px 40px rgba(0, 0, 0, .16);
+  --scroll: rgba(0, 0, 0, .22);
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Pretendard, 'Malgun Gothic', system-ui, -apple-system, 'Segoe UI', Roboto, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+[hidden] { display: none !important; }
+button { font-family: inherit; color: inherit; }
+input, textarea, select { font-family: inherit; }
+::selection { background: rgba(16, 163, 127, .32); }
+* { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.ic { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
+
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .conv-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.icon-btn {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  padding: 0;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+.icon-btn.spinning .ic { animation: spin 1s linear infinite; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes blinkDot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@keyframes caretBlink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+
+/* ============================================================
+   App shell
+   ============================================================ */
+.app {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 268px;
+  flex: 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  transition: margin-left .22s ease, transform .22s ease;
+  z-index: 60;
+}
+.app.sidebar-collapsed .sidebar { margin-left: -268px; }
+
+.sb-head {
+  height: 56px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 16px;
+}
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14.5px; letter-spacing: -.01em; white-space: nowrap; }
+.logo-mark {
+  width: 28px; height: 28px; border-radius: 9px;
+  background: var(--text); color: var(--bg);
+  display: grid; place-items: center; flex: 0 0 auto;
+}
+.logo-mark .ic { width: 17px; height: 17px; }
+.sb-close { display: none; }
+
+.new-chat {
+  margin: 4px 10px 12px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+  flex: 0 0 auto;
+}
+.new-chat:hover { background: var(--sidebar-hover); border-color: var(--border-strong); }
+.new-chat .ic { width: 18px; height: 18px; }
+
+.sb-label { padding: 2px 18px 6px; font-size: 11.5px; font-weight: 600; color: var(--faint); letter-spacing: .02em; flex: 0 0 auto; }
+
+.conv-list {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 10px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.conv-empty { padding: 18px 10px; text-align: center; font-size: 12.5px; color: var(--faint); }
+
+.conv-item {
+  position: relative;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--text-2);
+  background: var(--item-bg, transparent);
+  transition: background .12s;
+  min-height: 38px;
+  flex: 0 0 auto;
+}
+.conv-item:hover { --item-bg: var(--sidebar-hover); }
+.conv-item.active, .conv-item.active:hover { --item-bg: var(--sidebar-active); color: var(--text); font-weight: 500; }
+.conv-item.renaming { cursor: default; }
+.conv-title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-actions {
+  position: absolute; right: 5px; top: 50%;
+  transform: translateY(-50%);
+  display: flex; gap: 2px;
+  padding-left: 16px;
+  background: linear-gradient(90deg, transparent 0%, var(--item-bg, var(--sidebar)) 26%);
+  opacity: 0; pointer-events: none;
+  transition: opacity .12s;
+}
+.conv-item:hover .conv-actions, .conv-item:focus-within .conv-actions { opacity: 1; pointer-events: auto; }
+.conv-item.renaming .conv-actions { display: none; }
+.conv-actions .icon-btn { width: 26px; height: 26px; border-radius: 7px; }
+.conv-actions .icon-btn .ic { width: 15px; height: 15px; }
+.rename-input {
+  flex: 1 1 auto; min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 13.5px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  outline: none;
+}
+
+.sb-foot { border-top: 1px solid var(--border); padding: 8px; flex: 0 0 auto; }
+.sb-btn {
+  width: 100%;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13.5px; font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.sb-btn:hover { background: var(--sidebar-hover); color: var(--text); }
+.sb-btn .ic { width: 18px; height: 18px; }
+
+/* ---------- Google 로그인 (사이드바 하단) ---------- */
+.auth-box { padding: 2px 2px 8px; }
+.auth-signin {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.auth-signin:hover { background: var(--sidebar-hover); border-color: var(--text-2); }
+.auth-signin .ic { width: 17px; height: 17px; }
+.auth-user {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--sidebar-hover);
+}
+.auth-avatar { width: 30px; height: 30px; border-radius: 50%; flex: 0 0 auto; object-fit: cover; background: var(--sidebar-active); }
+.auth-meta { flex: 1 1 auto; min-width: 0; }
+.auth-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-email { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-logout { width: 30px; height: 30px; border-radius: 8px; }
+.auth-logout .ic { width: 16px; height: 16px; }
+.auth-note { margin: 7px 4px 0; font-size: 11px; line-height: 1.45; color: var(--faint); }
+.auth-setup {
+  margin-top: 8px; padding: 9px 10px;
+  border: 1px solid var(--border); border-radius: 9px;
+  background: var(--bg);
+  font-size: 11.5px; line-height: 1.55; color: var(--muted);
+}
+.auth-setup b { color: var(--text-2); }
+.auth-setup code { font-family: var(--mono); font-size: 11px; background: var(--inline-code-bg); padding: 1px 4px; border-radius: 4px; }
+
+/* ---------- 함께 받는 파일 (다운로드 링크) ---------- */
+.dl-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.dl-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg);
+  color: var(--text); text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.dl-item:hover { border-color: var(--border-strong); background: var(--hover); }
+.dl-item .ic { width: 17px; height: 17px; color: var(--muted); }
+.dl-text { display: flex; flex-direction: column; min-width: 0; }
+.dl-text b { font-size: 12.5px; font-weight: 600; font-family: var(--mono); }
+.dl-text em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+
+.backdrop { display: none; }
+
+/* ---------- Main ---------- */
+.main {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--bg);
+}
+
+.topbar {
+  height: 56px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+}
+.topbar .spacer { flex: 1 1 auto; }
+
+.model-box { display: flex; align-items: center; min-width: 0; }
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--faint);
+  margin: 0 7px 0 8px;
+  flex: 0 0 auto;
+  transition: background .2s, box-shadow .2s;
+}
+.status-dot.ok { background: var(--accent); box-shadow: 0 0 0 3px rgba(16, 163, 127, .2); }
+.status-dot.bad { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, .18); }
+.status-dot.checking { background: #d9a441; animation: pulse 1.1s ease-in-out infinite; }
+
+.model-select-wrap { position: relative; display: flex; align-items: center; min-width: 0; }
+#modelSelect {
+  appearance: none; -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 8px 26px 8px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  max-width: 240px;
+  text-overflow: ellipsis;
+  outline: none;
+}
+#modelSelect:hover { background: var(--hover); }
+#modelSelect:disabled { cursor: default; color: var(--muted); font-weight: 500; }
+#modelSelect:disabled:hover { background: transparent; }
+#modelSelect option { background: var(--modal); color: var(--text); }
+.model-select-wrap .chev { position: absolute; right: 6px; pointer-events: none; color: var(--muted); width: 16px; height: 16px; }
+
+/* ---------- Chat scroll area ---------- */
+.chat-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+}
+.chat-inner {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 16px 22px 28px;
+}
+
+/* ---------- Welcome ---------- */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(28px, 11vh, 110px) 0 12px;
+}
+.hero-mark {
+  width: 52px; height: 52px; border-radius: 16px;
+  background: var(--text); color: var(--bg);
+  display: grid; place-items: center;
+  margin-bottom: 20px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
+}
+.hero-mark .ic { width: 30px; height: 30px; }
+.welcome h1 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 3.2vw, 30px);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.3;
+}
+.welcome p {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 14.5px;
+  max-width: 520px;
+}
+.chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 660px;
+}
+.chip {
+  display: flex; align-items: center; gap: 12px;
+  text-align: left;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.chip:hover { background: var(--hover); border-color: var(--border-strong); color: var(--text); }
+.chip .ic { width: 18px; height: 18px; color: var(--muted); }
+
+/* ---------- Messages ---------- */
+#messages { display: flex; flex-direction: column; gap: 26px; }
+#messages:empty { display: none; }
+
+.msg { display: flex; gap: 12px; width: 100%; min-width: 0; }
+.msg.user { justify-content: flex-end; }
+.msg.user .msg-col {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  max-width: 78%;
+  min-width: 0;
+}
+.bubble {
+  background: var(--bubble);
+  color: var(--bubble-text);
+  border-radius: 20px;
+  padding: 10px 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.msg.user.editing .bubble, .msg.user.editing .msg-actions { display: none; }
+.msg.user.editing .msg-col { max-width: 100%; width: 100%; align-items: stretch; }
+
+.avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  background: var(--text); color: var(--bg);
+  margin-top: 1px;
+}
+.avatar .ic { width: 16px; height: 16px; }
+.assistant-body { flex: 1 1 auto; min-width: 0; padding-top: 1px; }
+.msg-content { min-width: 0; }
+
+.msg-actions {
+  display: flex; gap: 2px;
+  opacity: 0;
+  transition: opacity .15s;
+  margin-top: 2px;
+  margin-left: -6px;
+}
+.msg.user .msg-actions { margin-left: 0; margin-right: -6px; }
+.msg:hover .msg-actions, .msg:focus-within .msg-actions { opacity: 1; }
+.msg.streaming .msg-actions { display: none; }
+.msg-actions .icon-btn { width: 30px; height: 30px; border-radius: 8px; color: var(--muted); }
+.msg-actions .icon-btn:hover { background: var(--hover); color: var(--text); }
+.msg-actions .icon-btn .ic { width: 16px; height: 16px; }
+.msg-actions .icon-btn.ok { color: var(--accent); }
+
+/* ---------- Markdown ---------- */
+.md { font-size: 15px; line-height: 1.72; overflow-wrap: anywhere; color: var(--text); }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 12px; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 {
+  margin: 20px 0 10px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -.015em;
+}
+.md h1 { font-size: 1.5em; }
+.md h2 { font-size: 1.28em; }
+.md h3 { font-size: 1.12em; }
+.md h4, .md h5, .md h6 { font-size: 1em; }
+.md ul, .md ol { margin: 8px 0 12px; padding-left: 24px; }
+.md li { margin: 4px 0; }
+.md li > ul, .md li > ol { margin: 4px 0; }
+.md blockquote {
+  margin: 10px 0 14px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--border-strong);
+  color: var(--muted);
+}
+.md a { color: var(--link); text-decoration: underline; text-decoration-color: rgba(122, 179, 255, .4); text-underline-offset: 2px; }
+.md a:hover { text-decoration-color: currentColor; }
+.md hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+.md strong { font-weight: 700; }
+.md del { color: var(--muted); }
+.md code.inline-code {
+  font-family: var(--mono);
+  font-size: .88em;
+  background: var(--inline-code-bg);
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-block {
+  margin: 12px 0 14px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  max-width: 100%;
+}
+.code-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px 6px 14px;
+  background: var(--code-head);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+  gap: 10px;
+}
+.code-lang { font-family: var(--mono); letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-copy {
+  display: flex; align-items: center; gap: 6px;
+  border: none; background: transparent;
+  color: var(--muted);
+  font-size: 12px; font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  flex: 0 0 auto;
+}
+.code-copy:hover { background: var(--hover); color: var(--text); }
+.code-copy.copied { color: var(--accent); }
+.code-copy .ic { width: 14px; height: 14px; }
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  tab-size: 4;
+}
+.code-block pre code { font-family: inherit; white-space: pre; }
+
+.typing { display: inline-flex; gap: 5px; padding: 9px 2px; }
+.typing span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted);
+  animation: blinkDot 1.2s infinite ease-in-out;
+}
+.typing span:nth-child(2) { animation-delay: .16s; }
+.typing span:nth-child(3) { animation-delay: .32s; }
+
+.caret {
+  display: inline-block;
+  width: 8px; height: 1.05em;
+  vertical-align: -.16em;
+  margin-left: 3px;
+  border-radius: 1.5px;
+  background: var(--text);
+  animation: caretBlink 1.05s linear infinite;
+}
+
+.msg-note {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.msg-error {
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.msg-error strong { display: block; margin-bottom: 4px; font-weight: 700; }
+
+.edit-box {
+  width: 100%;
+  background: var(--composer);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 12px 14px 10px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.edit-box textarea {
+  width: 100%;
+  background: transparent;
+  border: none; outline: none;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 64px;
+  max-height: 300px;
+  padding: 0;
+}
+.edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, opacity .15s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--hover); border-color: var(--border-strong); }
+.btn.primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border-color: transparent; }
+.btn.primary:hover { opacity: .88; background: var(--btn-primary-bg); }
+.btn.danger { background: var(--danger-btn); color: #fff; border-color: transparent; }
+.btn.danger:hover { opacity: .9; background: var(--danger-btn); }
+.btn.sm { padding: 7px 12px; border-radius: 9px; font-size: 12.5px; }
+.btn .ic { width: 15px; height: 15px; }
+
+/* ---------- Scroll down ---------- */
+.scroll-down {
+  position: absolute;
+  left: 50%;
+  bottom: 110px;
+  transform: translateX(-50%) translateY(4px);
+  z-index: 6;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--composer);
+  color: var(--text);
+  display: grid; place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  padding: 0;
+}
+.scroll-down.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.scroll-down .ic { width: 18px; height: 18px; }
+
+/* ---------- Composer ---------- */
+.composer-wrap { flex: 0 0 auto; padding: 4px 22px 12px; background: var(--bg); }
+.composer-inner { max-width: 776px; margin: 0 auto; }
+.composer {
+  display: flex; align-items: flex-end; gap: 4px;
+  background: var(--composer);
+  border: 1px solid var(--composer-border);
+  border-radius: 28px;
+  padding: 7px 8px 7px 7px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .07);
+  transition: border-color .15s, box-shadow .15s;
+}
+.composer:focus-within { border-color: var(--border-strong); }
+#input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 26px;
+  max-height: 200px;
+  resize: none;
+  border: none; outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+  padding: 7px 0;
+  margin: 0;
+  overflow-y: hidden;
+}
+#input::placeholder { color: var(--faint); }
+.send-btn {
+  flex: 0 0 auto;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: none;
+  display: grid; place-items: center;
+  background: var(--send-bg);
+  color: var(--send-fg);
+  cursor: pointer;
+  padding: 0;
+  transition: opacity .15s, transform .1s, background .15s;
+}
+.send-btn:not(:disabled):active { transform: scale(.93); }
+.send-btn:disabled { background: var(--send-disabled-bg); color: var(--send-disabled-fg); cursor: default; }
+.send-btn .ic { width: 18px; height: 18px; }
+.send-btn.stop .ic { width: 16px; height: 16px; }
+
+.hint {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 8px;
+  min-height: 16px;
+  letter-spacing: -.005em;
+}
+
+/* ---------- Modals ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  z-index: 100;
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  opacity: 0; visibility: hidden;
+  transition: opacity .16s ease, visibility .16s ease;
+}
+.modal-backdrop.open { opacity: 1; visibility: visible; }
+#confirmModal { z-index: 150; }
+.modal {
+  width: min(640px, 100%);
+  max-height: min(88dvh, 780px);
+  background: var(--modal);
+  color: var(--text);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  transform: translateY(8px) scale(.985);
+  transition: transform .18s ease;
+}
+.modal-backdrop.open .modal { transform: none; }
+.modal.confirm { width: min(430px, 100%); }
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 14px 12px 24px;
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+.modal-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.modal-body {
+  padding: 18px 24px 22px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 22px;
+}
+.modal.confirm .modal-body { padding: 18px 24px 22px; }
+.modal-foot {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+.confirm-msg { margin: 0; font-size: 14px; line-height: 1.65; color: var(--text-2); white-space: pre-wrap; }
+
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.field-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 650; color: var(--text); }
+.field-desc { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.field-desc code, .help-box code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--inline-code-bg);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.url-row { display: flex; gap: 8px; align-items: center; }
+.text-input, .text-area {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.url-row .text-input { flex: 1 1 auto; min-width: 0; }
+.text-area { resize: vertical; min-height: 92px; }
+.text-input:focus, .text-area:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--hover); }
+
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset-chip {
+  padding: 6px 13px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.preset-chip:hover { background: var(--hover); }
+.preset-chip.active { background: var(--active); border-color: var(--border-strong); color: var(--text); font-weight: 600; }
+
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--text) 0%, var(--text) var(--pct, 47%), var(--border-strong) var(--pct, 47%));
+  outline: none;
+  cursor: pointer;
+  margin: 8px 0 6px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 2px solid var(--modal);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 2px solid var(--modal);
+  cursor: pointer;
+}
+.temp-badge {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--inline-code-bg);
+  color: var(--text);
+}
+.temp-scale { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.help-box {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 12.8px;
+  line-height: 1.65;
+}
+.help-box h3 { margin: 0 0 6px; font-size: 13.5px; font-weight: 700; color: var(--warn-text); }
+.help-box ul { margin: 0; padding-left: 18px; }
+.help-box li { margin: 4px 0; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 26px;
+  transform: translate(-50%, 12px);
+  z-index: 300;
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 17px;
+  border-radius: 99px;
+  font-size: 13px; font-weight: 600;
+  box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ============================================================
+   MCP: top bar button, drawer, server cards, tool cards
+   ============================================================ */
+.mcp-btn {
+  width: auto; min-width: 36px; height: 34px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 9px 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.mcp-btn .ic { width: 17px; height: 17px; }
+.mcp-badge {
+  font-family: var(--mono);
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: .01em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--inline-code-bg);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.mcp-btn.active { border-color: rgba(16, 163, 127, .55); color: var(--text); }
+.mcp-btn.active .mcp-badge { background: rgba(16, 163, 127, .18); color: var(--accent); }
+
+.mcp-backdrop {
+  position: fixed; inset: 0; z-index: 95;
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0; visibility: hidden;
+  transition: opacity .18s ease, visibility .18s ease;
+}
+.mcp-backdrop.open { opacity: 1; visibility: visible; }
+.mcp-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: min(440px, 100vw);
+  z-index: 96;
+  background: var(--modal);
+  color: var(--text);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+  transform: translateX(104%);
+  visibility: hidden;
+  transition: transform .22s ease, visibility .22s ease;
+}
+.mcp-drawer.open { transform: none; visibility: visible; }
+.mcp-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 13px 10px 11px 20px;
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+.mcp-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.mcp-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.mcp-head-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.mcp-bridge-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: 0 0 auto; }
+.mcp-bridge-dot.ok { background: var(--accent); box-shadow: 0 0 0 3px rgba(16, 163, 127, .2); }
+.mcp-bridge-dot.bad { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, .18); }
+.mcp-body {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 14px 16px 26px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.mcp-bridge-status { font-size: 12.3px; line-height: 1.65; color: var(--muted); overflow-wrap: anywhere; }
+.mcp-bridge-status code {
+  font-family: var(--mono); font-size: 11.3px;
+  background: var(--inline-code-bg); padding: 1px 5px; border-radius: 5px;
+  overflow-wrap: anywhere; word-break: break-all;
+}
+.mcp-notice { padding: 11px 13px; font-size: 12.3px; }
+.mcp-notice strong { display: block; margin-bottom: 3px; font-weight: 700; }
+.mcp-pref {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg);
+}
+.mcp-pref-text { min-width: 0; }
+.mcp-pref-title { font-size: 13px; font-weight: 650; }
+.mcp-pref-desc { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+.mcp-pref-desc b { color: var(--text-2); font-weight: 650; }
+.mcp-server-list { display: flex; flex-direction: column; gap: 10px; }
+.mcp-server {
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 13px; background: var(--bg);
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+}
+.mcp-server.on { border-color: var(--border-strong); }
+.mcp-server-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mcp-server-info { flex: 1 1 auto; min-width: 0; }
+.mcp-server-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; }
+.mcp-tag {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  padding: 1px 6px; border-radius: 6px;
+  background: var(--inline-code-bg); color: var(--muted);
+  text-transform: uppercase; letter-spacing: .03em;
+}
+.mcp-server-desc { margin-top: 3px; font-size: 12.2px; color: var(--text-2); line-height: 1.5; overflow-wrap: anywhere; }
+.mcp-server-note { margin-top: 4px; font-size: 11.6px; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.mcp-server-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); min-width: 0; }
+.mcp-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); }
+.mcp-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; flex: 0 0 auto; }
+.mcp-status.connected { color: var(--accent); font-weight: 600; }
+.mcp-status.connected i { background: var(--accent); }
+.mcp-status.error, .mcp-status.error i { color: var(--danger); }
+.mcp-status.error i { background: var(--danger); }
+.mcp-status.connecting i, .mcp-status.disconnected i { background: #d9a441; }
+.mcp-status.connecting i { animation: pulse 1.1s ease-in-out infinite; }
+.mcp-server-error { font-size: 12px; color: var(--danger); line-height: 1.5; overflow-wrap: anywhere; }
+.mcp-tools { border-top: 1px dashed var(--border); padding-top: 6px; min-width: 0; }
+.mcp-tools summary {
+  cursor: pointer; list-style: none;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12.2px; color: var(--text-2); user-select: none;
+}
+.mcp-tools summary::-webkit-details-marker { display: none; }
+.mcp-tools summary .ic, .tool-result summary .ic { width: 14px; height: 14px; transition: transform .15s; }
+.mcp-tools[open] summary .ic, .tool-result[open] summary .ic { transform: rotate(180deg); }
+.mcp-tool-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.mcp-tool { padding: 8px 10px; border-radius: 9px; background: var(--hover); min-width: 0; }
+.mcp-tool-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.mcp-tool-name { font-family: var(--mono); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.mcp-tool-ro { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: rgba(16, 163, 127, .16); color: var(--accent); }
+.mcp-tool-desc { margin-top: 3px; font-size: 12px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.mcp-empty { font-size: 12.5px; color: var(--muted); padding: 8px 2px; line-height: 1.65; overflow-wrap: anywhere; }
+.mcp-empty code { font-family: var(--mono); font-size: 11.5px; background: var(--inline-code-bg); padding: 1px 5px; border-radius: 5px; }
+
+.switch { position: relative; display: inline-block; width: 38px; height: 22px; flex: 0 0 auto; cursor: pointer; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch .slider {
+  position: absolute; inset: 0;
+  background: var(--inline-code-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  transition: background .15s, border-color .15s;
+}
+.switch .slider::before {
+  content: ""; position: absolute;
+  width: 16px; height: 16px; left: 2px; top: 2px;
+  border-radius: 50%; background: var(--muted);
+  transition: transform .15s, background .15s;
+}
+.switch input:checked + .slider { background: var(--accent); border-color: transparent; }
+.switch input:checked + .slider::before { transform: translateX(16px); background: #fff; }
+.switch input:disabled + .slider { opacity: .5; }
+.switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Tool call cards in chat ---------- */
+.tool-steps { display: flex; flex-direction: column; gap: 10px; margin: 2px 0 12px; min-width: 0; }
+.tool-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--composer);
+  overflow: hidden;
+  max-width: 100%;
+  min-width: 0;
+}
+.tool-card[data-status="pending"] { border-color: rgba(245, 158, 11, .55); }
+.tool-card[data-status="running"] { border-color: rgba(245, 158, 11, .4); }
+.tool-card[data-status="error"] { border-color: rgba(239, 68, 68, .45); }
+.tool-card-head { display: flex; align-items: center; gap: 9px; padding: 10px 12px; min-width: 0; }
+.tool-card-ic {
+  width: 26px; height: 26px; border-radius: 8px;
+  background: var(--inline-code-bg); color: var(--text-2);
+  display: grid; place-items: center; flex: 0 0 auto;
+}
+.tool-card-ic .ic { width: 15px; height: 15px; }
+.tool-card-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tool-card-kicker { font-size: 11px; color: var(--muted); letter-spacing: .01em; }
+.tool-card-name { font-size: 12.8px; color: var(--text); overflow-wrap: anywhere; }
+.tool-card-name b { font-weight: 700; }
+.tool-card-name code {
+  font-family: var(--mono); font-size: 12px;
+  background: var(--inline-code-bg); padding: 1px 5px; border-radius: 5px;
+  overflow-wrap: anywhere; word-break: break-all;
+}
+.tool-pill {
+  flex: 0 0 auto;
+  font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 99px;
+  background: var(--inline-code-bg); color: var(--text-2);
+  white-space: nowrap;
+}
+.tool-pill.pending, .tool-pill.running { background: rgba(245, 158, 11, .16); color: var(--warn-text); }
+.tool-pill.running { animation: pulse 1.1s ease-in-out infinite; }
+.tool-pill.done { background: rgba(16, 163, 127, .16); color: var(--accent); }
+.tool-pill.error { background: rgba(239, 68, 68, .16); color: var(--danger); }
+.tool-pill.cancelled { background: var(--inline-code-bg); color: var(--muted); }
+.tool-args {
+  margin: 0; padding: 0 12px 10px;
+  font-family: var(--mono); font-size: 12px; line-height: 1.55;
+  color: var(--text-2);
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  max-height: 170px; overflow-y: auto;
+}
+.tool-card-actions { display: flex; gap: 8px; padding: 0 12px 12px; }
+.tool-card-actions .btn { flex: 0 0 auto; }
+.tool-card-note { padding: 0 12px 12px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.tool-result { border-top: 1px solid var(--border); }
+.tool-result summary {
+  cursor: pointer; list-style: none;
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 12px; font-size: 12.3px; font-weight: 600; color: var(--text-2);
+  user-select: none;
+}
+.tool-result summary::-webkit-details-marker { display: none; }
+.tool-result pre {
+  margin: 0; padding: 0 12px 12px;
+  font-family: var(--mono); font-size: 12px; line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  max-height: 240px; overflow-y: auto;
+}
+.msg-content > .md + .tool-steps,
+.msg-content > .md + .md,
+.msg-content > .tool-steps + .md { margin-top: 8px; }
+
+/* ============================================================
+   File attachments (composer strip, bubbles, drop overlay)
+   ============================================================ */
+.attach-btn { width: 34px; height: 34px; border-radius: 50%; color: var(--muted); margin-bottom: 1px; }
+.attach-btn:hover { color: var(--text); }
+.attach-btn .ic { width: 19px; height: 19px; }
+
+.attach-strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 6px 8px; }
+.attach-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: 100%; min-width: 0;
+  padding: 5px 6px 5px 5px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--composer);
+}
+.att-thumb-sm { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex: 0 0 auto; display: block; }
+.att-ico {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: var(--inline-code-bg); color: var(--text-2);
+  display: grid; place-items: center; flex: 0 0 auto;
+}
+.att-ico .ic { width: 17px; height: 17px; }
+.attach-meta { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.attach-name { font-size: 12.5px; font-weight: 600; color: var(--text); max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.attach-sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.attach-warn { color: var(--warn-text); font-weight: 600; }
+.attach-remove {
+  width: 24px; height: 24px; border-radius: 7px; border: none; background: transparent;
+  color: var(--muted); cursor: pointer; display: grid; place-items: center; flex: 0 0 auto; padding: 0;
+}
+.attach-remove:hover { background: var(--hover); color: var(--text); }
+.attach-remove .ic { width: 14px; height: 14px; }
+.attach-tip { flex: 1 0 100%; font-size: 11.5px; color: var(--warn-text); line-height: 1.5; padding: 0 4px; }
+
+.bubble-atts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; white-space: normal; }
+.msg.user .bubble > .bubble-atts:first-child { margin-top: 0; }
+.bubble-att {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 9px 4px 4px; border-radius: 10px;
+  background: rgba(255, 255, 255, .09);
+  max-width: 100%; min-width: 0;
+}
+html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
+.bubble-att img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; display: block; flex: 0 0 auto; }
+.bubble-att .att-ico { width: 40px; height: 40px; border-radius: 8px; }
+.bubble-att .att-ico .ic { width: 18px; height: 18px; }
+.bubble-att .att-meta { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.bubble-att .att-name { font-size: 12px; font-weight: 600; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bubble-att .att-sub { font-size: 10.5px; opacity: .78; }
+
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 90;
+  display: none; align-items: center; justify-content: center;
+  pointer-events: none;
+  background: rgba(16, 163, 127, .10);
+  border: 2px dashed var(--accent);
+}
+.drop-overlay.show { display: flex; }
+.drop-overlay-inner {
+  background: var(--modal); border: 1px solid var(--border-strong);
+  border-radius: 16px; padding: 15px 22px;
+  font-size: 14px; font-weight: 650;
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 10px;
+}
+.drop-overlay-inner .ic { width: 20px; height: 20px; color: var(--accent); }
+
+/* ============================================================
+   Touch devices: keep message/conversation actions visible
+   ============================================================ */
+@media (hover: none) {
+  .msg-actions { opacity: 1; }
+  .conv-actions {
+    opacity: 1; pointer-events: auto;
+    background: var(--sidebar);
+  }
+  .conv-item.active .conv-actions { background: var(--sidebar-active); }
+}
+
+/* ============================================================
+   Narrow windows / mobile drawer
+   ============================================================ */
+@media (max-width: 820px) {
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    height: 100vh;
+    height: 100dvh;
+    width: min(300px, 85vw);
+    transform: translateX(-103%);
+    margin-left: 0 !important;
+    box-shadow: var(--shadow);
+    transition: transform .22s ease;
+  }
+  .app.nav-open .sidebar { transform: translateX(0); }
+  .sb-close { display: grid; }
+  .backdrop {
+    display: block;
+    position: fixed; inset: 0;
+    z-index: 55;
+    background: rgba(0, 0, 0, .5);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s;
+  }
+  .app.nav-open .backdrop { opacity: 1; pointer-events: auto; }
+  .topbar { padding: 0 8px; }
+  .chat-inner { padding: 12px 16px 24px; }
+  .composer-wrap { padding: 4px 12px 10px; }
+  .composer { padding-left: 6px; }
+  .msg.user .msg-col { max-width: 88%; }
+  .scroll-down { bottom: 106px; }
+}
+
+@media (max-width: 600px) {
+  .chips { grid-template-columns: 1fr; }
+  .welcome { padding-top: 8vh; }
+}
+
+@media (max-width: 480px) {
+  #modelSelect { max-width: 124px; font-size: 13.5px; padding-left: 6px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .modal-backdrop { padding: 10px; }
+  .modal-head { padding: 14px 10px 10px 18px; }
+  .modal-body { padding: 16px 18px 18px; gap: 18px; }
+  .modal-foot { padding: 12px 14px; }
+  .temp-scale { flex-direction: column; gap: 2px; }
+  .toast { bottom: 84px; }
+  .mcp-btn { width: auto; min-width: 34px; height: 32px; padding: 0 7px 0 5px; gap: 4px; }
+  .mcp-badge { font-size: 10.5px; padding: 2px 5px; }
+  .attach-name { max-width: 130px; }
+  .bubble-att .att-name { max-width: 120px; }
+  .mcp-head { padding: 12px 8px 10px 14px; }
+  .mcp-body { padding: 12px 12px 22px; }
+  .tool-pill { font-size: 10.5px; padding: 3px 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- Inline SVG icon sprite (no external requests) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5Q12.9 10.1 20.5 12Q12.9 13.9 12 21.5Q11.1 13.9 3.5 12Q11.1 10.1 12 2.5Z"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.12 2.12 0 0 0-3-3L5 17l-1 3z"/><path d="M13.5 7.5l3 3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6.5 7l.8 12a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8l.8-12"/><path d="M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5v4.8h-4.8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 8 4.8 5 5v13c3-.2 5.3.2 7 1.5 1.7-1.3 4-1.7 7-1.5V5c-3-.2-5.3.2-7 1.5z"/><path d="M12 6.5v13"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 4.2 10.3c-.9.8-1.2 1.6-1.2 2.7h-6c0-1.1-.3-1.9-1.2-2.7A6 6 0 0 1 12 3z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 20h14"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0V8z"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-paperclip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M20.5 15.5l-4.5-4.5-7.5 7.5"/></symbol>
+  <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.58v3h3.88c2.27-2.09 3.54-5.17 3.54-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.76-2.11-6.7-4.96H1.29v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.29A7.2 7.2 0 0 1 4.92 12c0-.79.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l4.01-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 12 12 0 0 0 1.29 6.62l4.01 3.09C6.24 6.86 8.88 4.75 12 4.75z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4.5"/><path d="M16 16.5l4.5-4.5L16 7.5"/><path d="M20.5 12H9"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="대화 목록">
+    <div class="sb-head">
+      <div class="brand">
+        <span class="logo-mark" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+        <span>로컬 AI 채팅</span>
+      </div>
+      <button class="icon-btn sb-close" id="sbClose" type="button" aria-label="사이드바 닫기">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <button class="new-chat" id="newChatBtn" type="button">
+      <svg class="ic"><use href="#i-plus"/></svg>
+      <span>새 대화</span>
+    </button>
+    <div class="sb-label">대화</div>
+    <div class="conv-list" id="convList"></div>
+    <div class="sb-foot">
+      <div class="auth-box" id="authBox">
+        <button class="auth-signin" id="googleSignInBtn" type="button" title="Google 계정으로 로그인 (선택 — 로그인 없이도 대화는 이 브라우저에 저장됩니다)">
+          <svg class="ic" aria-hidden="true"><use href="#i-google"/></svg>
+          <span>Google로 로그인</span>
+        </button>
+        <div class="auth-user" id="authUser" hidden>
+          <img class="auth-avatar" id="authAvatar" alt="" width="30" height="30" referrerpolicy="no-referrer" hidden>
+          <div class="auth-meta">
+            <div class="auth-name" id="authName"></div>
+            <div class="auth-email" id="authEmail"></div>
+          </div>
+          <button class="icon-btn auth-logout" id="authLogoutBtn" type="button" aria-label="로그아웃" title="로그아웃">
+            <svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>
+          </button>
+        </div>
+        <p class="auth-note" id="authNote">대화는 이 브라우저에만 저장됩니다.</p>
+        <div class="auth-setup" id="authSetup" hidden></div>
+      </div>
+      <button class="sb-btn" id="settingsBtn" type="button">
+        <svg class="ic"><use href="#i-settings"/></svg>
+        <span>설정</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="sidebarToggle" type="button" aria-label="사이드바 열기 또는 닫기" title="사이드바 접기/펼치기">
+        <svg class="ic"><use href="#i-sidebar"/></svg>
+      </button>
+      <div class="model-box">
+        <span class="status-dot checking" id="statusDot" role="status" aria-label="Ollama 연결 상태" title="연결 확인 중"></span>
+        <span class="model-select-wrap">
+          <select id="modelSelect" aria-label="모델 선택" disabled></select>
+          <svg class="ic chev"><use href="#i-chevron"/></svg>
+        </span>
+        <button class="icon-btn" id="refreshModels" type="button" aria-label="연결 확인 및 모델 목록 새로고침" title="연결 확인 · 모델 새로고침">
+          <svg class="ic"><use href="#i-refresh"/></svg>
+        </button>
+      </div>
+      <div class="spacer"></div>
+      <button class="icon-btn mcp-btn" id="mcpBtn" type="button" aria-label="MCP 도구 관리" title="MCP 도구 관리">
+        <svg class="ic"><use href="#i-plug"/></svg>
+        <span class="mcp-badge" id="mcpBadge">MCP 0</span>
+      </button>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="다크/라이트 테마 전환" title="라이트 모드로 전환">
+        <svg class="ic"><use id="themeIconUse" href="#i-sun"/></svg>
+      </button>
+      <button class="icon-btn" id="clearChatBtn" type="button" aria-label="현재 대화 비우기" title="현재 대화 비우기">
+        <svg class="ic"><use href="#i-trash"/></svg>
+      </button>
+    </header>
+
+    <section class="chat-scroll" id="chatScroll" aria-label="채팅 내용">
+      <div class="chat-inner">
+        <section class="welcome" id="welcome">
+          <div class="hero-mark" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></div>
+          <h1>무엇을 도와드릴까요?</h1>
+          <p id="welcomeSub">로컬 Ollama 모델과 대화를 시작하세요.</p>
+          <div class="chips" id="chips">
+            <button class="chip" type="button" data-prompt="파이썬으로 리스트에서 중복을 제거하는 함수를 짜줘">
+              <svg class="ic"><use href="#i-code"/></svg>
+              <span>파이썬으로 리스트에서 중복을 제거하는 함수를 짜줘</span>
+            </button>
+            <button class="chip" type="button" data-prompt="중학생도 이해할 수 있게 양자컴퓨터를 3문장으로 설명해줘">
+              <svg class="ic"><use href="#i-bulb"/></svg>
+              <span>중학생도 이해할 수 있게 양자컴퓨터를 3문장으로 설명해줘</span>
+            </button>
+            <button class="chip" type="button" data-prompt="다음 문장을 자연스러운 영어로 번역해줘: 오늘 날씨가 정말 좋아">
+              <svg class="ic"><use href="#i-globe"/></svg>
+              <span>다음 문장을 자연스러운 영어로 번역해줘: 오늘 날씨가 정말 좋아</span>
+            </button>
+            <button class="chip" type="button" data-prompt="로컬 LLM(Ollama)을 쓰면 좋은 점을 5가지 알려줘">
+              <svg class="ic"><use href="#i-book"/></svg>
+              <span>로컬 LLM(Ollama)을 쓰면 좋은 점을 5가지 알려줘</span>
+            </button>
+          </div>
+        </section>
+        <div id="messages" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <button class="scroll-down" id="scrollDownBtn" type="button" aria-label="맨 아래로 이동" title="맨 아래로">
+      <svg class="ic"><use href="#i-arrow-down"/></svg>
+    </button>
+
+    <footer class="composer-wrap">
+      <div class="composer-inner">
+        <div class="attach-strip" id="attachStrip" hidden></div>
+        <div class="composer">
+          <button class="icon-btn attach-btn" id="attachBtn" type="button" aria-label="파일 첨부" title="파일 첨부 — 텍스트·코드·이미지 (끌어다 놓기·이미지 Ctrl+V 가능)">
+            <svg class="ic"><use href="#i-paperclip"/></svg>
+          </button>
+          <input type="file" id="fileInput" multiple hidden aria-hidden="true" tabindex="-1">
+          <textarea id="input" rows="1" placeholder="메시지를 입력하세요…" enterkeyhint="send" aria-label="메시지 입력"></textarea>
+          <button class="send-btn" id="sendBtn" type="button" aria-label="메시지 보내기" title="메시지 보내기 (Enter)" disabled>
+            <svg class="ic"><use href="#i-send"/></svg>
+          </button>
+        </div>
+        <div class="hint" id="hint">Ollama 연결 확인 중…</div>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<!-- ============ Settings modal ============ -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+  <div class="modal" role="document">
+    <div class="modal-head">
+      <h2 id="settingsTitle">설정</h2>
+      <button class="icon-btn" id="settingsClose" type="button" aria-label="설정 닫기">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <section class="field">
+        <label class="field-label" for="setUrl">Ollama 서버 주소</label>
+        <div class="url-row">
+          <input class="text-input" id="setUrl" type="url" spellcheck="false" autocomplete="off" placeholder="http://localhost:11434">
+          <button class="btn sm" id="resetUrl" type="button">기본값</button>
+        </div>
+        <p class="field-desc" id="setUrlDesc">기본값은 <code>http://localhost:11434</code> 입니다. PC에서 Ollama가 실행 중이어야 합니다.</p>
+      </section>
+
+      <section class="field">
+        <label class="field-label" for="setPrompt">System Prompt</label>
+        <div class="preset-row" id="presetRow">
+          <button class="preset-chip" type="button" data-preset="basic">기본</button>
+          <button class="preset-chip" type="button" data-preset="code">코딩 도우미</button>
+          <button class="preset-chip" type="button" data-preset="summary">한국어 요약</button>
+        </div>
+        <textarea class="text-area" id="setPrompt" rows="4" placeholder="모든 대화에 적용할 시스템 프롬프트 (비워 두면 모델 기본 동작)"></textarea>
+        <p class="field-desc">모델에게 항상 지킬 역할과 말투를 알려 줍니다. 다음 메시지부터 적용됩니다.</p>
+      </section>
+
+      <section class="field">
+        <div class="field-label">
+          <label for="setTemp">Temperature</label>
+          <span class="temp-badge" id="tempVal">0.7</span>
+        </div>
+        <input type="range" id="setTemp" min="0" max="1.5" step="0.1" value="0.7" aria-label="Temperature">
+        <div class="temp-scale">
+          <span>0.0 · 정확하고 일관되게</span>
+          <span>1.5 · 창의적이고 다양하게</span>
+        </div>
+      </section>
+
+      <section class="field">
+        <span class="field-label">대화 백업</span>
+        <p class="field-desc" id="dataInfo">현재 대화 0개</p>
+        <div class="btn-row">
+          <button class="btn sm" id="exportBtn" type="button">
+            <svg class="ic"><use href="#i-download"/></svg>JSON 내보내기
+          </button>
+          <button class="btn sm" id="importBtn" type="button">
+            <svg class="ic"><use href="#i-upload"/></svg>JSON 가져오기
+          </button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+      </section>
+
+      <section class="field">
+        <span class="field-label">함께 받는 파일 (MCP 브리지)</span>
+        <p class="field-desc">내 PC에서 파일·브라우저·GitHub 같은 <b>MCP 도구</b>까지 쓰려면 아래 세 파일을 한 폴더에 받아 <code>start-local-ai.bat</code> 을 더블클릭하세요. <code>http://127.0.0.1:8765</code> 로 열리면서 MCP 브리지가 함께 켜집니다. (일반 채팅은 이 사이트에서 바로 됩니다)</p>
+        <div class="dl-list">
+          <a class="dl-item" href="mcp-bridge.py" download="mcp-bridge.py">
+            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+            <span class="dl-text"><b>mcp-bridge.py</b><em>Ollama 중계 + MCP 브리지 (Python 3)</em></span>
+          </a>
+          <a class="dl-item" href="mcp-config.example.json" download="mcp-config.example.json">
+            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+            <span class="dl-text"><b>mcp-config.example.json</b><em>MCP 서버 설정 예시 (bat이 mcp-config.json 으로 자동 복사)</em></span>
+          </a>
+          <a class="dl-item" href="start-local-ai.bat" download="start-local-ai.bat">
+            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+            <span class="dl-text"><b>start-local-ai.bat</b><em>더블클릭 실행 — 127.0.0.1:8765 로 열고 브리지 시작</em></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="help-box" id="helpBox">
+        <h3>연결이 안 되나요? (CORS 문제 해결)</h3>
+        <ul id="helpList"></ul>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="settingsCancel" type="button">취소</button>
+      <button class="btn primary" id="settingsSave" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Confirm modal ============ -->
+<div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal confirm" role="document">
+    <div class="modal-head">
+      <h2 id="confirmTitle">확인</h2>
+      <button class="icon-btn" id="confirmX" type="button" aria-label="닫기">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-msg" id="confirmMsg"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="confirmCancel" type="button">취소</button>
+      <button class="btn danger" id="confirmOk" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MCP drawer ============ -->
+<div class="mcp-backdrop" id="mcpBackdrop" aria-hidden="true"></div>
+<aside class="mcp-drawer" id="mcpDrawer" role="dialog" aria-modal="true" aria-labelledby="mcpTitle" aria-hidden="true">
+  <div class="mcp-head">
+    <div class="mcp-title-wrap">
+      <span class="mcp-bridge-dot" id="mcpBridgeDot" aria-hidden="true"></span>
+      <h2 id="mcpTitle">MCP 도구</h2>
+    </div>
+    <div class="mcp-head-actions">
+      <button class="btn sm" id="mcpRefresh" type="button" title="서버 상태 새로고침 · 꺼진 연결 다시 시도">
+        <svg class="ic"><use href="#i-refresh"/></svg>새로고침
+      </button>
+      <button class="icon-btn" id="mcpClose" type="button" aria-label="MCP 패널 닫기">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mcp-body">
+    <div class="mcp-bridge-status" id="mcpBridgeStatus">MCP 브리지 확인 중…</div>
+    <div class="help-box mcp-notice">
+      <strong>qwen2.5:3b 같은 작은 모델은 MCP 서버를 한 번에 1~2개만 켜는 게 좋아요.</strong>
+      서버를 너무 많이 켜면 모델이 도구를 고를 때 헷갈려요. 안 쓰는 서버는 토글을 꺼 두세요.
+    </div>
+    <div class="mcp-pref">
+      <div class="mcp-pref-text">
+        <div class="mcp-pref-title">읽기 전용 자동 승인</div>
+        <p class="mcp-pref-desc">기본은 꺼짐 — 꺼져 있으면 모든 도구 호출이 <b>실행 전 확인 카드</b>를 띄웁니다. 켜도 이름·힌트가 읽기 전용인 도구만 자동으로 실행해요.</p>
+      </div>
+      <label class="switch" title="읽기 전용 자동 승인">
+        <input type="checkbox" id="mcpAutoRead" aria-label="읽기 전용 자동 승인">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="mcp-server-list" id="mcpServerList"></div>
+  </div>
+</aside>
+
+<div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+  <div class="drop-overlay-inner">
+    <svg class="ic"><use href="#i-paperclip"/></svg>
+    <span>여기에 놓으면 파일이 첨부돼요</span>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     Constants & helpers
+     ============================================================ */
+  var LS = {
+    settings: 'local-ai-chat.settings.v1',
+    convs: 'local-ai-chat.conversations.v1',
+    ui: 'local-ai-chat.ui.v1'
+  };
+  var DEFAULT_BASE = 'http://localhost:11434';
+  var DEFAULT_SETTINGS = { baseUrl: DEFAULT_BASE, systemPrompt: '', model: '', temperature: 0.7, theme: 'dark', mcpAutoApproveReadOnly: false };
+
+  var PRESETS = [
+    { id: 'basic', text: '' },
+    {
+      id: 'code',
+      text: '당신은 숙련된 소프트웨어 엔지니어입니다. 항상 실행 가능한 완전한 코드를 주고, 핵심만 짧게 설명하세요. 코드는 마크다운 코드 블록으로 감싸고 언어 이름을 표시하세요. 한국어로 답하세요.'
+    },
+    {
+      id: 'summary',
+      text: '당신은 요약 전문가입니다. 주어진 내용의 핵심만 한국어로 간결하게 정리하세요. 가능하면 3~5개의 짧은 글머리표로 요약하고, 중요한 숫자와 고유명사는 그대로 유지하세요.'
+    }
+  ];
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  function loadJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function storeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; /* storage full / private mode */ }
+  }
+
+  var uidSeq = 0;
+  function uid() {
+    uidSeq++;
+    return 'c' + Date.now().toString(36) + uidSeq.toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function makeTitle(text) {
+    var s = String(text || '').replace(/[#*`>_~\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return '새 대화';
+    return s.length > 30 ? s.slice(0, 30) + '…' : s;
+  }
+
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  /* ============================================================
+     Markdown renderer (built in, no dependencies)
+     ============================================================ */
+  function renderInline(raw) {
+    var codes = [];
+    var s = String(raw).replace(/`([^`\n]+)`/g, function (m, c) {
+      codes.push(c);
+      return '\u0000' + (codes.length - 1) + '\u0000';
+    });
+    s = escapeHtml(s);
+
+    // [text](url)
+    s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, function (m, text, url) {
+      return '<a href="' + url.replace(/"/g, '%22') + '" target="_blank" rel="noopener noreferrer">' + text + '</a>';
+    });
+
+    // bare URLs (outside <a> tags)
+    s = s.split(/(<a\s[^>]*>[\s\S]*?<\/a>)/g).map(function (part) {
+      if (/^<a\s/.test(part)) return part;
+      return part.replace(/(https?:\/\/[^\s<]+)/g, function (m) {
+        var url = m, trail = '';
+        var mm = url.match(/[.,;:!?)\]]+$/);
+        if (mm) { trail = mm[0]; url = url.slice(0, -trail.length); }
+        if (!url) return m;
+        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' + trail;
+      });
+    }).join('');
+
+    // bold
+    s = s.replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__(?=\S)([^\n]*?\S)__/g, '<strong>$1</strong>');
+    // italic
+    s = s.replace(/(^|[^*])\*(?=\S)([^*\n]*?\S)\*(?!\*)/g, '$1<em>$2</em>');
+    s = s.replace(/(^|[^\w])_(?=\S)([^_\n]*?\S)_(?!\w)/g, '$1<em>$2</em>');
+    // strikethrough
+    s = s.replace(/~~(?=\S)([^\n]*?\S)~~/g, '<del>$1</del>');
+    // inline code restore
+    s = s.replace(/\u0000(\d+)\u0000/g, function (m, i) {
+      return '<code class="inline-code">' + escapeHtml(codes[Number(i)]) + '</code>';
+    });
+    return s;
+  }
+
+  function buildListHtml(items) {
+    var html = '';
+    var stack = []; // { indent, tag, liOpen }
+    function openTag(it, tag) {
+      return '<' + tag + (it.ordered && it.num !== 1 ? ' start="' + it.num + '"' : '') + '>';
+    }
+    for (var k = 0; k < items.length; k++) {
+      var it = items[k];
+      var tag = it.ordered ? 'ol' : 'ul';
+      // ascend to the right nesting level
+      while (stack.length && it.indent < stack[stack.length - 1].indent) {
+        var popped = stack.pop();
+        if (popped.liOpen) html += '</li>';
+        html += '</' + popped.tag + '>';
+      }
+      if (!stack.length) {
+        html += openTag(it, tag);
+        stack.push({ indent: it.indent, tag: tag, liOpen: false });
+      } else {
+        var top = stack[stack.length - 1];
+        if (it.indent > top.indent) {
+          if (!top.liOpen) { html += '<li>'; top.liOpen = true; }
+          html += openTag(it, tag);
+          stack.push({ indent: it.indent, tag: tag, liOpen: false });
+        } else if (tag !== top.tag) {
+          if (top.liOpen) { html += '</li>'; top.liOpen = false; }
+          html += '</' + top.tag + '>' + openTag(it, tag);
+          top.tag = tag;
+        } else if (top.liOpen) {
+          html += '</li>';
+          top.liOpen = false;
+        }
+      }
+      var cur = stack[stack.length - 1];
+      html += '<li>' + renderInline(it.text);
+      cur.liOpen = true;
+    }
+    while (stack.length) {
+      var t = stack.pop();
+      if (t.liOpen) html += '</li>';
+      html += '</' + t.tag + '>';
+    }
+    return html;
+  }
+
+  function renderMarkdown(src) {
+    var codes = [];
+    var lines = String(src == null ? '' : src).replace(/\r\n?/g, '\n').split('\n');
+    var html = '';
+    var i = 0;
+    var listRe = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+    var hrRe = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+    var fenceRe = /^\s{0,3}(```+|~~~+)\s*([^\s`~]*)\s*$/;
+    var quoteRe = /^\s{0,3}>\s?/;
+    var headingRe = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+
+    while (i < lines.length) {
+      var line = lines[i];
+
+      // fenced code block (also handles an unclosed fence while streaming)
+      var fm = line.match(fenceRe);
+      if (fm) {
+        var fence = fm[1];
+        var lang = (fm[2] || '').trim();
+        var closeCh = fence.charAt(0);
+        var closeRe = new RegExp('^\\s{0,3}' + (closeCh === '`' ? '`' : '~') + '{' + fence.length + ',}\\s*$');
+        var buf = [];
+        i++;
+        while (i < lines.length && !closeRe.test(lines[i])) { buf.push(lines[i]); i++; }
+        if (i < lines.length) i++; // skip closing fence
+        var code = buf.join('\n');
+        var idx = codes.length;
+        codes.push(code);
+        var label = lang ? escapeHtml(lang) : '코드';
+        html += '<div class="code-block"><div class="code-head"><span class="code-lang">' + label + '</span>' +
+          '<button class="code-copy" type="button" data-code-idx="' + idx + '" title="코드 복사" aria-label="코드 복사">' +
+          '<svg class="ic"><use href="#i-copy"/></svg><span class="copy-label">복사</span></button></div>' +
+          '<pre><code>' + escapeHtml(code) + '</code></pre></div>';
+        continue;
+      }
+
+      if (!line.trim()) { i++; continue; }
+
+      var hm = line.match(headingRe);
+      if (hm) {
+        var lvl = hm[1].length;
+        html += '<h' + lvl + '>' + renderInline(hm[2]) + '</h' + lvl + '>';
+        i++; continue;
+      }
+
+      if (hrRe.test(line)) { html += '<hr>'; i++; continue; }
+
+      if (quoteRe.test(line)) {
+        var qbuf = [];
+        while (i < lines.length && quoteRe.test(lines[i])) {
+          qbuf.push(lines[i].replace(quoteRe, ''));
+          i++;
+        }
+        html += '<blockquote>' + qbuf.map(function (l) { return renderInline(l); }).join('<br>') + '</blockquote>';
+        continue;
+      }
+
+      var lm = line.match(listRe);
+      if (lm) {
+        var items = [];
+        while (i < lines.length) {
+          var m2 = lines[i].match(listRe);
+          if (m2) {
+            var indent = m2[1].replace(/\t/g, '    ').length;
+            var ordered = /\d/.test(m2[2]);
+            var num = ordered ? parseInt(m2[2], 10) : 1;
+            items.push({ indent: indent, ordered: ordered, num: num, text: m2[3] });
+            i++;
+          } else if (lines[i].trim() && /^\s+/.test(lines[i]) && items.length) {
+            items[items.length - 1].text += ' ' + lines[i].trim();
+            i++;
+          } else {
+            break;
+          }
+        }
+        html += buildListHtml(items);
+        continue;
+      }
+
+      // paragraph
+      var pbuf = [];
+      while (i < lines.length) {
+        var l = lines[i];
+        if (!l.trim()) break;
+        if (pbuf.length && (fenceRe.test(l) || headingRe.test(l) || quoteRe.test(l) || listRe.test(l) || hrRe.test(l))) break;
+        pbuf.push(l);
+        i++;
+      }
+      html += '<p>' + pbuf.map(function (l) { return renderInline(l); }).join('<br>') + '</p>';
+    }
+    return { html: html, codes: codes };
+  }
+
+  /* ============================================================
+     State
+     ============================================================ */
+  function loadSettings() {
+    var raw = loadJSON(LS.settings, {});
+    var out = {
+      baseUrl: DEFAULT_SETTINGS.baseUrl,
+      systemPrompt: DEFAULT_SETTINGS.systemPrompt,
+      model: DEFAULT_SETTINGS.model,
+      temperature: DEFAULT_SETTINGS.temperature,
+      theme: DEFAULT_SETTINGS.theme,
+      mcpAutoApproveReadOnly: false
+    };
+    if (raw && typeof raw === 'object') {
+      if (typeof raw.baseUrl === 'string' && raw.baseUrl.trim()) out.baseUrl = raw.baseUrl.trim().replace(/\/+$/, '');
+      if (typeof raw.systemPrompt === 'string') out.systemPrompt = raw.systemPrompt;
+      if (typeof raw.model === 'string') out.model = raw.model;
+      if (typeof raw.temperature === 'number' && isFinite(raw.temperature)) out.temperature = clamp(raw.temperature, 0, 1.5);
+      if (raw.theme === 'light' || raw.theme === 'dark') out.theme = raw.theme;
+      if (raw.mcpAutoApproveReadOnly === true) out.mcpAutoApproveReadOnly = true;
+    }
+    return out;
+  }
+
+  function sanitizeToolRounds(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (r) {
+      if (!r || typeof r !== 'object') return;
+      var stepsIn = Array.isArray(r.steps) ? r.steps : [];
+      var steps = [];
+      stepsIn.forEach(function (st) {
+        if (!st || typeof st !== 'object') return;
+        var status = ['pending', 'running', 'done', 'error', 'cancelled'].indexOf(st.status) >= 0 ? st.status : 'error';
+        // 저장된 대화를 다시 열었을 때는 승인 대기를 다시 살리지 않는다
+        if (status === 'pending' || status === 'running') status = 'cancelled';
+        steps.push({
+          id: typeof st.id === 'string' && st.id ? st.id : uid(),
+          server: String(st.server || ''),
+          serverName: String(st.serverName || ''),
+          tool: String(st.tool || ''),
+          name: String(st.name || st.tool || ''),
+          args: (st.args && typeof st.args === 'object' && !Array.isArray(st.args)) ? st.args : {},
+          readOnly: !!st.readOnly,
+          known: st.known !== false,
+          auto: !!st.auto,
+          status: status,
+          isError: !!st.isError,
+          duration_ms: typeof st.duration_ms === 'number' ? st.duration_ms : null,
+          resultText: typeof st.resultText === 'string' ? st.resultText : ''
+        });
+      });
+      if (!steps.length) return;
+      out.push({ text: typeof r.text === 'string' ? r.text : '', steps: steps });
+    });
+    return out;
+  }
+
+  function loadConversations() {
+    var raw = loadJSON(LS.convs, []);
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (c) {
+      if (!c || typeof c !== 'object' || !Array.isArray(c.messages)) return;
+      var msgs = [];
+      c.messages.forEach(function (m) {
+        if (!m || (m.role !== 'user' && m.role !== 'assistant')) return;
+        if (m.role === 'user' && typeof m.content !== 'string') return;
+        var msg = {
+          id: typeof m.id === 'string' && m.id ? m.id : uid(),
+          role: m.role,
+          content: typeof m.content === 'string' ? m.content : '',
+          ts: typeof m.ts === 'number' ? m.ts : Date.now()
+        };
+        if (m.role === 'user') {
+          var attsIn = sanitizeAttachments(m.attachments);
+          if (attsIn.length) msg.attachments = attsIn;
+          if (!msg.content.trim() && !attsIn.length) return;
+        }
+        if (m.role === 'assistant') {
+          var rounds = sanitizeToolRounds(m.toolRounds);
+          if (rounds.length) msg.toolRounds = rounds;
+          if (m.streaming) {
+            if (m.content || rounds.length) msg.stopped = true;
+            else if (!m.error) return; // drop an empty interrupted reply
+          } else if (m.stopped) {
+            msg.stopped = true;
+          }
+          if (m.note) msg.note = String(m.note);
+          if (m.error) { msg.error = String(m.error); msg.errorTitle = String(m.errorTitle || '오류'); }
+          if (m.model) msg.model = String(m.model);
+        }
+        msgs.push(msg);
+      });
+      out.push({
+        id: typeof c.id === 'string' && c.id ? c.id : uid(),
+        title: typeof c.title === 'string' && c.title.trim() ? c.title : '새 대화',
+        createdAt: typeof c.createdAt === 'number' ? c.createdAt : Date.now(),
+        updatedAt: typeof c.updatedAt === 'number' ? c.updatedAt : Date.now(),
+        messages: msgs
+      });
+    });
+    out.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    return out;
+  }
+
+  var settings = loadSettings();
+  var conversations = loadConversations();
+  var ui = loadJSON(LS.ui, {});
+  if (!ui || typeof ui !== 'object') ui = {};
+
+  var state = {
+    activeId: null,
+    models: [],
+    connected: null, // null = checking, true = ok, false = down
+    generating: false,
+    abortCtrl: null,
+    pendingStep: null,   // 도구 실행 승인을 기다리는 중이면 { conv, msg, step, onDone }
+    pendingStop: false   // 승인 대기 중 '중지'를 눌렀는지
+  };
+
+  var rafMap = new Map();
+  var toastTimer = null;
+  var confirmAction = null;
+  var connSeq = 0;
+
+  /* ============================================================
+     Connection / model list
+     ============================================================ */
+  function baseUrl() { return String(settings.baseUrl || DEFAULT_BASE).replace(/\/+$/, ''); }
+
+  function setConnStatus(status) {
+    state.connected = status === 'checking' ? null : status === 'ok';
+    var dot = $('#statusDot');
+    dot.classList.remove('ok', 'bad', 'checking');
+    dot.classList.add(status === 'checking' ? 'checking' : status === 'ok' ? 'ok' : 'bad');
+    dot.title = status === 'ok' ? 'Ollama 연결됨' : status === 'checking' ? '연결 확인 중…' : 'Ollama 연결 안됨';
+    updateHint();
+    updateWelcomeSub();
+  }
+
+  function updateHint() {
+    var h = $('#hint');
+    if (state.connected === true) h.textContent = 'Ollama 연결됨 · 로컬에서 실행';
+    else if (state.connected === false) h.textContent = isHostedPage()
+      ? 'Ollama 연결 안됨 · 내 PC의 Ollama(localhost:11434)가 켜져 있는지 확인하세요 · 설정에 해결 방법이 있어요'
+      : 'Ollama 연결 안됨 · 설정에서 서버 주소를 확인하세요';
+    else h.textContent = 'Ollama 연결 확인 중…';
+  }
+
+  function updateWelcomeSub() {
+    var el = $('#welcomeSub');
+    if (!el) return;
+    if (state.connected === true && settings.model) {
+      el.textContent = 'PC에서 실행 중인 ' + settings.model + ' 모델과 대화합니다.';
+    } else if (state.connected === false) {
+      el.textContent = isHostedPage()
+        ? '내 PC의 Ollama(http://localhost:11434)에 연결되지 않았습니다. Ollama를 실행한 뒤 새로고침을 누르고, 설정의 연결 도움말을 확인하세요.'
+        : 'Ollama에 연결되지 않았습니다. Ollama를 실행한 뒤 새로고침을 눌러 주세요.';
+    } else if (state.connected === true) {
+      el.textContent = '설치된 모델이 없습니다. PowerShell에서 ollama pull qwen2.5:3b 를 실행해 주세요.';
+    } else {
+      el.textContent = '로컬 Ollama 모델과 대화를 시작하세요.';
+    }
+  }
+
+  function setSpinning(on) {
+    var b = $('#refreshModels');
+    if (b) b.classList.toggle('spinning', !!on);
+  }
+
+  function checkConnection(manual) {
+    var seq = ++connSeq;
+    if (manual) {
+      setSpinning(true);
+      var dot0 = $('#statusDot');
+      if (state.connected !== true) setConnStatus('checking');
+    }
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 4500);
+    fetch(apiBase() + '/api/tags', { method: 'GET', cache: 'no-store', signal: ctrl.signal })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var arr = Array.isArray(data) ? data : (data && Array.isArray(data.models) ? data.models : []);
+        var names = [];
+        arr.forEach(function (m) {
+          var n = typeof m === 'string' ? m : (m && (m.name || m.model));
+          if (n && names.indexOf(n) === -1) names.push(String(n));
+        });
+        if (seq !== connSeq) return;
+        clearTimeout(timer);
+        if (manual) setSpinning(false);
+        state.models = names;
+        setConnStatus('ok');
+        updateModelSelect();
+        updateComposerState();
+        if (manual) toast(names.length ? '연결됨 · 모델 ' + names.length + '개' : '연결됨 · 설치된 모델이 없습니다');
+      })
+      .catch(function () {
+        if (seq !== connSeq) return;
+        clearTimeout(timer);
+        if (manual) setSpinning(false);
+        state.models = [];
+        setConnStatus('bad');
+        updateModelSelect();
+        updateComposerState();
+        if (manual) toast('Ollama에 연결하지 못했습니다');
+      });
+  }
+
+  function updateModelSelect() {
+    var sel = $('#modelSelect');
+    sel.innerHTML = '';
+    if (!state.models.length) {
+      var o = document.createElement('option');
+      o.value = '';
+      if (state.connected === false) o.textContent = settings.model ? settings.model + ' · 오프라인' : '연결 안 됨';
+      else if (state.connected === true) o.textContent = '설치된 모델 없음';
+      else o.textContent = '연결 확인 중…';
+      sel.appendChild(o);
+      sel.disabled = true;
+      updateWelcomeSub();
+      return;
+    }
+    sel.disabled = false;
+    state.models.forEach(function (n) {
+      var opt = document.createElement('option');
+      opt.value = n;
+      opt.textContent = n;
+      sel.appendChild(opt);
+    });
+    var pick;
+    if (settings.model && state.models.indexOf(settings.model) !== -1) {
+      pick = settings.model;
+    } else if (state.models.indexOf('qwen2.5:3b') !== -1) {
+      pick = 'qwen2.5:3b';
+    } else {
+      pick = state.models[0];
+    }
+    sel.value = pick;
+    if (pick !== settings.model) {
+      settings.model = pick;
+      storeJSON(LS.settings, settings);
+      if (pendingAttachments.length) renderAttachStrip();
+    }
+    updateWelcomeSub();
+  }
+
+  /* ============================================================
+     MCP bridge, panel, tool helpers
+     ============================================================ */
+  var mcp = {
+    bridge: false,
+    health: null,
+    servers: [],
+    bridgeInfo: null,
+    error: '',
+    loadError: '',
+    loading: false,
+    busy: {},
+    drawerOpen: false
+  };
+
+  // 브리지가 있을 때는 같은 출처(상대 경로)로, 없으면 설정의 Ollama 주소로 직접 요청
+  function apiBase() { return mcp.bridge ? '' : baseUrl(); }
+
+  function isLocalPage() {
+    var h = window.location.hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1';
+  }
+  // 다른 도메인(예: vercel.app)에 올라간 사이트. 이 경우 MCP 브리지는 같은 출처에 없으므로 확인하지 않는다.
+  function isHostedPage() {
+    return /^https?:$/.test(window.location.protocol) && !isLocalPage();
+  }
+
+  var DOWNLOAD_FILES = [
+    { name: 'mcp-bridge.py', desc: 'Ollama 중계 + MCP 브리지 (Python 3)' },
+    { name: 'mcp-config.example.json', desc: 'MCP 서버 설정 예시 (bat이 mcp-config.json 으로 자동 복사)' },
+    { name: 'start-local-ai.bat', desc: '더블클릭 실행 — 127.0.0.1:8765 로 열고 브리지 시작' }
+  ];
+  function downloadLinksHtml() {
+    return '<div class="dl-list">' + DOWNLOAD_FILES.map(function (f) {
+      return '<a class="dl-item" href="' + f.name + '" download="' + f.name + '">' +
+        '<svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>' +
+        '<span class="dl-text"><b>' + escapeHtml(f.name) + '</b><em>' + escapeHtml(f.desc) + '</em></span></a>';
+    }).join('') + '</div>';
+  }
+
+  function detectBridge() {
+    return new Promise(function (resolve) {
+      if (!/^https?:$/.test(window.location.protocol) || !isLocalPage()) { resolve(false); return; }
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 2500);
+      fetch('/mcp/health', { cache: 'no-store', signal: ctrl.signal })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { clearTimeout(timer); resolve(!!(d && d.ok && d.name === 'mcp-bridge')); })
+        .catch(function () { clearTimeout(timer); resolve(false); });
+    });
+  }
+
+  function mcpRequest(path, opts) {
+    opts = opts || {};
+    var init = { method: opts.method || 'GET', cache: 'no-store', headers: {} };
+    if (opts.body != null) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    return fetch(path, init).then(function (res) {
+      return res.text().then(function (t) {
+        var data = null;
+        try { data = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!res.ok) {
+          var msg = (data && (data.error || (data.server && data.server.error))) || ('HTTP ' + res.status);
+          throw new Error(msg);
+        }
+        return data || {};
+      });
+    });
+  }
+
+  function activeMcpToolCount() {
+    var n = 0;
+    mcp.servers.forEach(function (s) {
+      if (s.enabled && s.status === 'connected') n += (s.toolCount || (s.tools ? s.tools.length : 0));
+    });
+    return n;
+  }
+
+  function updateMcpBadge() {
+    var n = activeMcpToolCount();
+    var badge = $('#mcpBadge');
+    var btn = $('#mcpBtn');
+    if (badge) badge.textContent = 'MCP ' + n;
+    if (btn) {
+      btn.classList.toggle('active', n > 0);
+      if (n > 0) {
+        var names = [];
+        mcp.servers.forEach(function (s) { if (s.enabled && s.status === 'connected') names.push(s.name + '(' + s.toolCount + ')'); });
+        btn.title = 'MCP 도구 ' + n + '개 사용 가능 · ' + names.join(', ');
+      } else {
+        btn.title = mcp.bridge ? 'MCP 도구 관리 (브리지 연결됨 · 켜진 도구 0개)' : 'MCP 도구 관리 (브리지 꺼짐)';
+      }
+    }
+  }
+
+  function loadMcpServers() {
+    if (!mcp.bridge) return Promise.resolve();
+    return mcpRequest('/mcp/servers').then(function (data) {
+      mcp.servers = Array.isArray(data.servers) ? data.servers : [];
+      mcp.bridgeInfo = data.bridge || null;
+      mcp.loadError = (data.bridge && data.bridge.loadError) || '';
+      mcp.error = '';
+    }).catch(function (e) {
+      mcp.error = (e && e.message) ? e.message : String(e);
+    });
+  }
+
+  function connectMcpServer(id, skipReload) {
+    if (!mcp.bridge) return Promise.resolve();
+    mcp.busy[id] = 'connect';
+    renderMcpPanel();
+    return mcpRequest('/mcp/servers/connect', { method: 'POST', body: { id: id } })
+      .catch(function (e) { mcp.error = (e && e.message) ? e.message : String(e); })
+      .then(function () {
+        delete mcp.busy[id];
+        if (!skipReload) return loadMcpServers().then(function () { updateMcpBadge(); renderMcpPanel(); });
+      });
+  }
+
+  function toggleMcpServer(id, enabled) {
+    if (!mcp.bridge) return;
+    mcp.busy[id] = 'toggle';
+    renderMcpPanel();
+    mcpRequest('/mcp/servers/toggle', { method: 'POST', body: { id: id, enabled: enabled } })
+      .then(function () {
+        if (enabled) { mcp.busy[id] = 'connect'; return connectMcpServer(id, true); }
+      })
+      .catch(function (e) { mcp.error = (e && e.message) ? e.message : String(e); })
+      .then(function () {
+        delete mcp.busy[id];
+        return loadMcpServers();
+      })
+      .then(function () { updateMcpBadge(); renderMcpPanel(); });
+  }
+
+  function refreshMcp(opts) {
+    opts = opts || {};
+    if (!mcp.bridge) { updateMcpBadge(); renderMcpPanel(); return Promise.resolve(); }
+    mcp.loading = true;
+    renderMcpPanel();
+    return loadMcpServers().then(function () {
+      if (!opts.connectEnabled) return;
+      var need = mcp.servers.filter(function (s) { return s.enabled && s.status !== 'connected' && s.status !== 'connecting'; });
+      if (!need.length) return;
+      need.forEach(function (s) { mcp.busy[s.id] = 'connect'; });
+      renderMcpPanel();
+      return Promise.all(need.map(function (s) { return connectMcpServer(s.id, true); }));
+    }).then(function () {
+      return loadMcpServers();
+    }).then(function () {
+      mcp.loading = false;
+      updateMcpBadge();
+      renderMcpPanel();
+    });
+  }
+
+  function fmtMcpStatus(s, busy) {
+    if (busy) return { cls: 'connecting', text: busy === 'toggle' ? '전환 중…' : '연결 중…' };
+    switch (s.status) {
+      case 'connected': return { cls: 'connected', text: '연결됨 · 도구 ' + (s.toolCount || 0) + '개' };
+      case 'connecting': return { cls: 'connecting', text: '연결 중…' };
+      case 'error': return { cls: 'error', text: '연결 실패' };
+      case 'disconnected': return { cls: 'disconnected', text: '켜짐 · 연결 대기 중' };
+      default: return { cls: '', text: '꺼짐' };
+    }
+  }
+
+  function renderServerTools(s) {
+    var tools = (s && Array.isArray(s.tools)) ? s.tools : [];
+    if (!tools.length) return '';
+    var items = tools.map(function (t) {
+      return '<li class="mcp-tool"><div class="mcp-tool-head"><span class="mcp-tool-name">' + escapeHtml(t.name) + '</span>' +
+        (t.readOnly ? '<span class="mcp-tool-ro">읽기 전용</span>' : '') + '</div>' +
+        (t.description ? '<div class="mcp-tool-desc">' + escapeHtml(String(t.description).slice(0, 240)) + '</div>' : '') + '</li>';
+    }).join('');
+    return '<details class="mcp-tools"><summary><svg class="ic"><use href="#i-chevron"/></svg>도구 ' + tools.length + '개 보기</summary>' +
+      '<ul class="mcp-tool-list">' + items + '</ul></details>';
+  }
+
+  function renderMcpPanel() {
+    var statusEl = $('#mcpBridgeStatus');
+    var dot = $('#mcpBridgeDot');
+    var list = $('#mcpServerList');
+    var auto = $('#mcpAutoRead');
+    if (!statusEl || !list) return;
+    if (auto) auto.checked = !!settings.mcpAutoApproveReadOnly;
+    if (!mcp.bridge) {
+      if (dot) dot.className = 'mcp-bridge-dot bad';
+      if (isHostedPage()) {
+        statusEl.innerHTML = '지금은 <b>일반 채팅 모드</b>입니다. 이 사이트에서는 MCP 브리지가 함께 돌지 않아요. 내 PC에서 MCP 도구를 쓰려면 아래 파일 3개를 한 폴더에 받아 <code>start-local-ai.bat</code> 을 실행해 <code>http://127.0.0.1:8765</code> 로 여세요.' + downloadLinksHtml();
+      } else {
+        statusEl.innerHTML = 'MCP 브리지에 연결되어 있지 않습니다. 같은 폴더의 <code>start-local-ai.bat</code> 을 실행해 <code>http://127.0.0.1:8765</code> 로 열면 MCP 도구를 쓸 수 있어요. (지금은 일반 Ollama 대화만 가능)' + downloadLinksHtml();
+      }
+      list.innerHTML = '';
+      return;
+    }
+    if (dot) dot.className = 'mcp-bridge-dot ok';
+    var cfgPath = (mcp.bridgeInfo && mcp.bridgeInfo.configPath) ? mcp.bridgeInfo.configPath : 'mcp-config.json';
+    var statusHtml = '브리지 연결됨 · <code>' + escapeHtml(cfgPath) + '</code> · 켜진 도구 <b>' + activeMcpToolCount() + '개</b>';
+    if (mcp.loading) statusHtml += ' <span style="opacity:.7">(불러오는 중…)</span>';
+    if (mcp.error) statusHtml += '<div class="mcp-server-error">' + escapeHtml(mcp.error) + '</div>';
+    statusEl.innerHTML = statusHtml;
+    if (mcp.loadError) {
+      list.innerHTML = '<div class="mcp-empty">' + escapeHtml(mcp.loadError) + '</div>';
+      return;
+    }
+    if (!mcp.servers.length) {
+      list.innerHTML = '<div class="mcp-empty">설정된 MCP 서버가 없습니다. <code>mcp-config.json</code> 의 <code>servers</code> 에 서버를 추가한 뒤 새로고침하세요.</div>';
+      return;
+    }
+    list.innerHTML = mcp.servers.map(function (s) {
+      var busy = mcp.busy[s.id];
+      var st = fmtMcpStatus(s, busy);
+      var actions = '<span class="mcp-status ' + st.cls + '"><i></i>' + escapeHtml(st.text) + '</span>';
+      if (s.enabled && !busy && s.status === 'connected') {
+        actions += '<button class="btn sm" type="button" data-mcp-connect="' + escapeHtml(s.id) + '"><svg class="ic"><use href="#i-refresh"/></svg>다시 연결</button>';
+      } else if (s.enabled && !busy) {
+        actions += '<button class="btn sm" type="button" data-mcp-connect="' + escapeHtml(s.id) + '"><svg class="ic"><use href="#i-refresh"/></svg>연결</button>';
+      }
+      var missing = (s.missingEnv && s.missingEnv.length) ? '<div class="mcp-server-error">환경변수 미설정: ' + escapeHtml(s.missingEnv.join(', ')) + '</div>' : '';
+      var err = (s.error && s.enabled) ? '<div class="mcp-server-error">' + escapeHtml(s.error) + '</div>' : '';
+      return '<div class="mcp-server' + (s.enabled ? ' on' : '') + '" data-mcp-id="' + escapeHtml(s.id) + '">' +
+        '<div class="mcp-server-top"><div class="mcp-server-info">' +
+          '<div class="mcp-server-name">' + escapeHtml(s.name) + '<span class="mcp-tag">' + escapeHtml(s.transport) + '</span></div>' +
+          (s.description ? '<div class="mcp-server-desc">' + escapeHtml(s.description) + '</div>' : '') +
+          (s.note ? '<div class="mcp-server-note">' + escapeHtml(s.note) + '</div>' : '') +
+        '</div>' +
+        '<label class="switch" title="' + escapeHtml(s.id) + ' 켜기/끄기"><input type="checkbox" data-mcp-toggle="' + escapeHtml(s.id) + '"' + (s.enabled ? ' checked' : '') + (busy ? ' disabled' : '') + ' aria-label="' + escapeHtml(s.name) + ' 사용"><span class="slider"></span></label>' +
+        '</div>' +
+        '<div class="mcp-server-meta">' + actions + '</div>' + missing + err +
+        renderServerTools(s) +
+      '</div>';
+    }).join('');
+  }
+
+  function openMcpDrawer() {
+    closeMobileNav();
+    var d = $('#mcpDrawer'), b = $('#mcpBackdrop');
+    if (!d || !b) return;
+    d.classList.add('open');
+    d.setAttribute('aria-hidden', 'false');
+    b.classList.add('open');
+    mcp.drawerOpen = true;
+    renderMcpPanel();
+    if (mcp.bridge) refreshMcp({ connectEnabled: false });
+  }
+
+  function closeMcpDrawer() {
+    var d = $('#mcpDrawer'), b = $('#mcpBackdrop');
+    if (!d || !b) return;
+    d.classList.remove('open');
+    d.setAttribute('aria-hidden', 'true');
+    b.classList.remove('open');
+    mcp.drawerOpen = false;
+  }
+
+  /* ---- active tools → Ollama tool schema ---- */
+  function toolSchema(schema) {
+    var out = {};
+    try { out = JSON.parse(JSON.stringify(schema && typeof schema === 'object' ? schema : {})); } catch (e) { out = {}; }
+    if (typeof out !== 'object' || out === null || Array.isArray(out)) out = {};
+    if (!out.type) out.type = 'object';
+    if (out.type === 'object' && (!out.properties || typeof out.properties !== 'object')) out.properties = {};
+    delete out.$schema;
+    return out;
+  }
+
+  function activeToolDefs() {
+    var defs = [], map = {}, used = {};
+    if (!mcp.bridge) return { defs: defs, map: map };
+    mcp.servers.forEach(function (s) {
+      if (!s.enabled || s.status !== 'connected') return;
+      (s.tools || []).forEach(function (t) {
+        var base = String(t.name || '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 56) || 'tool';
+        var safe = base;
+        if (used[safe]) {
+          var pref = String(s.id).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 10);
+          safe = (pref + '_' + base).slice(0, 64);
+          var k = 2;
+          while (used[safe]) { safe = (pref + '_' + base).slice(0, 59) + '_' + (k++); }
+        }
+        used[safe] = true;
+        map[safe] = { server: s.id, serverName: s.name, tool: t.name, readOnly: !!t.readOnly };
+        defs.push({
+          type: 'function',
+          function: {
+            name: safe,
+            description: String(t.description || ('MCP tool ' + t.name)).slice(0, 1024),
+            parameters: toolSchema(t.inputSchema)
+          }
+        });
+      });
+    });
+    return { defs: defs, map: map };
+  }
+
+  /* ============================================================
+     Sidebar & conversations
+     ============================================================ */
+  function activeConv() {
+    if (!state.activeId) return null;
+    for (var i = 0; i < conversations.length; i++) {
+      if (conversations[i].id === state.activeId) return conversations[i];
+    }
+    return null;
+  }
+
+  function sortConversations() {
+    conversations.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+  }
+
+  function renderSidebar() {
+    var list = $('#convList');
+    list.innerHTML = '';
+    if (!conversations.length) {
+      var empty = document.createElement('div');
+      empty.className = 'conv-empty';
+      empty.textContent = '아직 대화가 없습니다';
+      list.appendChild(empty);
+      return;
+    }
+    conversations.forEach(function (c) {
+      var item = document.createElement('div');
+      item.className = 'conv-item' + (c.id === state.activeId ? ' active' : '');
+      item.dataset.id = c.id;
+      item.setAttribute('role', 'button');
+      item.tabIndex = 0;
+      item.title = c.title;
+
+      var title = document.createElement('span');
+      title.className = 'conv-title';
+      title.textContent = c.title;
+
+      var acts = document.createElement('div');
+      acts.className = 'conv-actions';
+      acts.innerHTML =
+        '<button class="icon-btn act-rename" type="button" title="이름 변경" aria-label="이름 변경"><svg class="ic"><use href="#i-edit"/></svg></button>' +
+        '<button class="icon-btn act-del" type="button" title="삭제" aria-label="삭제"><svg class="ic"><use href="#i-trash"/></svg></button>';
+
+      item.appendChild(title);
+      item.appendChild(acts);
+      list.appendChild(item);
+    });
+  }
+
+  function findConv(id) {
+    for (var i = 0; i < conversations.length; i++) if (conversations[i].id === id) return conversations[i];
+    return null;
+  }
+
+  function selectConversation(id) {
+    if (!findConv(id)) return;
+    state.activeId = id;
+    ui.lastActiveId = id;
+    storeJSON(LS.ui, ui);
+    closeMobileNav();
+    renderSidebar();
+    renderChat({ forceBottom: true });
+    updateComposerState();
+  }
+
+  function newChat() {
+    if (state.generating) stopGeneration();
+    state.activeId = null;
+    pendingAttachments = [];
+    renderAttachStrip();
+    closeMobileNav();
+    renderSidebar();
+    renderChat({ forceBottom: true });
+    updateComposerState();
+    if (window.matchMedia('(min-width: 821px)').matches) {
+      var input = $('#input');
+      if (input) input.focus();
+    }
+  }
+
+  function startRename(item, conv) {
+    var titleEl = item.querySelector('.conv-title');
+    if (!titleEl) return;
+    var input = document.createElement('input');
+    input.className = 'rename-input';
+    input.value = conv.title;
+    input.maxLength = 80;
+    input.setAttribute('aria-label', '대화 이름');
+    titleEl.replaceWith(input);
+    item.classList.add('renaming');
+    input.focus();
+    input.select();
+    var done = false;
+    function finish(save) {
+      if (done) return;
+      done = true;
+      var v = input.value.trim();
+      if (save && v && v !== conv.title) {
+        conv.title = v;
+        conv.updatedAt = Date.now();
+        persistConversations();
+        toast('이름을 바꿨습니다');
+      }
+      renderSidebar();
+    }
+    input.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    input.addEventListener('blur', function () { finish(true); });
+    input.addEventListener('click', function (e) { e.stopPropagation(); });
+  }
+
+  function deleteConversation(id) {
+    var conv = findConv(id);
+    if (!conv) return;
+    openConfirm({
+      title: '대화 삭제',
+      message: '“' + conv.title + '” 대화를 삭제할까요?\n삭제한 대화는 되돌릴 수 없습니다.',
+      okLabel: '삭제',
+      danger: true,
+      onOk: function () {
+        if (state.generating && state.activeId === id) stopGeneration();
+        conversations = conversations.filter(function (c) { return c.id !== id; });
+        if (state.activeId === id) state.activeId = null;
+        if (ui.lastActiveId === id) { ui.lastActiveId = null; storeJSON(LS.ui, ui); }
+        persistConversations();
+        renderSidebar();
+        renderChat({ forceBottom: true });
+        updateComposerState();
+        toast('대화를 삭제했습니다');
+      }
+    });
+  }
+
+  function clearCurrentChat() {
+    var conv = activeConv();
+    if (!conv || !conv.messages.length) { toast('지울 대화가 없습니다'); return; }
+    openConfirm({
+      title: '대화 비우기',
+      message: '현재 대화의 메시지를 모두 지울까요?\n이 작업은 되돌릴 수 없습니다.',
+      okLabel: '지우기',
+      danger: true,
+      onOk: function () {
+        if (state.generating) stopGeneration();
+        conversations = conversations.filter(function (c) { return c.id !== conv.id; });
+        state.activeId = null;
+        if (ui.lastActiveId === conv.id) { ui.lastActiveId = null; storeJSON(LS.ui, ui); }
+        persistConversations();
+        renderSidebar();
+        renderChat({ forceBottom: true });
+        updateComposerState();
+        toast('대화를 비웠습니다');
+      }
+    });
+  }
+
+  /* ============================================================
+     Rendering the chat
+     ============================================================ */
+  function buildMessageEl(m) {
+    var el = document.createElement('div');
+    el.className = 'msg ' + (m.role === 'user' ? 'user' : 'assistant') + (m.streaming ? ' streaming' : '');
+    el.dataset.id = m.id;
+
+    if (m.role === 'user') {
+      el.innerHTML =
+        '<div class="msg-col">' +
+          '<div class="bubble"></div>' +
+          '<div class="msg-actions">' +
+            '<button class="icon-btn" type="button" data-action="copy-user" title="복사" aria-label="메시지 복사"><svg class="ic"><use href="#i-copy"/></svg></button>' +
+            '<button class="icon-btn" type="button" data-action="edit" title="수정" aria-label="메시지 수정"><svg class="ic"><use href="#i-edit"/></svg></button>' +
+          '</div>' +
+        '</div>';
+      var bub = el.querySelector('.bubble');
+      bub.textContent = m.content || '';
+      if (Array.isArray(m.attachments) && m.attachments.length) {
+        bub.appendChild(buildBubbleAtts(m.attachments));
+      }
+    } else {
+      el.innerHTML =
+        '<div class="avatar" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></div>' +
+        '<div class="assistant-body">' +
+          '<div class="msg-content"></div>' +
+          '<div class="msg-actions">' +
+            '<button class="icon-btn" type="button" data-action="copy-assistant" title="복사" aria-label="응답 복사"><svg class="ic"><use href="#i-copy"/></svg></button>' +
+            '<button class="icon-btn" type="button" data-action="regenerate" title="다시 생성" aria-label="응답 다시 생성"><svg class="ic"><use href="#i-refresh"/></svg></button>' +
+          '</div>' +
+        '</div>';
+      fillAssistantContent(el, m);
+    }
+    return el;
+  }
+
+  function appendMdChunk(box, text, el, streaming) {
+    var rendered = renderMarkdown(text);
+    if (!el._codes) el._codes = [];
+    var offset = el._codes.length;
+    rendered.codes.forEach(function (c) { el._codes.push(c); });
+    var md = document.createElement('div');
+    md.className = 'md' + (streaming ? ' streaming' : '');
+    md.innerHTML = rendered.html;
+    $$('.code-copy', md).forEach(function (b) {
+      b.dataset.codeIdx = String(offset + Number(b.dataset.codeIdx || 0));
+    });
+    if (streaming) {
+      var last = md.lastElementChild;
+      if (last && /^(P|H[1-6]|BLOCKQUOTE)$/.test(last.tagName)) {
+        var caret = document.createElement('span');
+        caret.className = 'caret';
+        caret.setAttribute('aria-hidden', 'true');
+        last.appendChild(caret);
+      }
+    }
+    box.appendChild(md);
+  }
+
+  function fmtArgs(obj) {
+    var s;
+    try { s = JSON.stringify(obj == null ? {} : obj, null, 2); } catch (e) { s = String(obj); }
+    if (s == null) s = '{}';
+    if (s.length > 4000) s = s.slice(0, 4000) + '\n… (' + (s.length - 4000) + '자 생략)';
+    return s;
+  }
+
+  function buildToolStepEl(step, msgId, ri, si) {
+    var card = document.createElement('div');
+    var status = step.status || 'pending';
+    card.className = 'tool-card';
+    card.dataset.status = status;
+    card.dataset.round = String(ri);
+    card.dataset.step = String(si);
+    var pillText = {
+      pending: '승인 대기', running: '실행 중…',
+      done: (step.duration_ms != null ? '완료 · ' + step.duration_ms + 'ms' : '완료'),
+      error: '오류', cancelled: '취소됨'
+    }[status] || status;
+    var kicker = status === 'pending' ? '도구 실행 확인' : (step.auto ? '도구 호출 · 읽기 전용 자동 승인' : '도구 호출');
+    var head = document.createElement('div');
+    head.className = 'tool-card-head';
+    head.innerHTML =
+      '<span class="tool-card-ic" aria-hidden="true"><svg class="ic"><use href="#i-plug"/></svg></span>' +
+      '<div class="tool-card-title"><span class="tool-card-kicker">' + escapeHtml(kicker) + '</span>' +
+      '<span class="tool-card-name"><b>' + escapeHtml(step.serverName || step.server || 'MCP') + '</b> · <code>' + escapeHtml(step.tool || step.name) + '</code></span></div>' +
+      '<span class="tool-pill ' + escapeHtml(status) + '">' + escapeHtml(pillText) + '</span>';
+    card.appendChild(head);
+
+    if (status === 'pending' || status === 'running') {
+      var pre = document.createElement('pre');
+      pre.className = 'tool-args';
+      pre.textContent = fmtArgs(step.args);
+      card.appendChild(pre);
+    }
+    if (status === 'pending') {
+      var actions = document.createElement('div');
+      actions.className = 'tool-card-actions';
+      actions.innerHTML =
+        '<button class="btn primary sm" type="button" data-tool-act="run" data-round="' + ri + '" data-step="' + si + '">실행</button>' +
+        '<button class="btn sm" type="button" data-tool-act="cancel" data-round="' + ri + '" data-step="' + si + '">취소</button>';
+      card.appendChild(actions);
+    }
+    if (status === 'done' || status === 'error') {
+      var det = document.createElement('details');
+      det.className = 'tool-result';
+      if (status === 'error') det.open = true;
+      var sum = document.createElement('summary');
+      sum.innerHTML = '<svg class="ic"><use href="#i-chevron"/></svg>' +
+        (status === 'error' ? '오류 내용 보기' : '도구 결과 보기') +
+        (step.duration_ms != null ? ' · ' + step.duration_ms + 'ms' : '');
+      var rpre = document.createElement('pre');
+      var txt = String(step.resultText == null ? '' : step.resultText);
+      if (!txt) txt = '(빈 결과)';
+      rpre.textContent = txt.length > 6000 ? txt.slice(0, 6000) + '\n… (' + (txt.length - 6000) + '자 더 있음)' : txt;
+      det.appendChild(sum);
+      det.appendChild(rpre);
+      card.appendChild(det);
+    }
+    if (status === 'cancelled') {
+      var n = document.createElement('div');
+      n.className = 'tool-card-note';
+      n.textContent = '실행하지 않았습니다. 이 도구는 호출되지 않았어요.';
+      card.appendChild(n);
+    }
+    return card;
+  }
+
+  function fillAssistantContent(el, m) {
+    var box = el.querySelector('.msg-content');
+    if (!box) return;
+    el.classList.toggle('streaming', !!m.streaming);
+    box.className = 'msg-content';
+    el._codes = [];
+    box.replaceChildren();
+
+    var rounds = Array.isArray(m.toolRounds) ? m.toolRounds : [];
+    var hasSteps = false;
+    rounds.forEach(function (r, ri) {
+      if (r && r.text) appendMdChunk(box, r.text, el, false);
+      var steps = (r && Array.isArray(r.steps)) ? r.steps : [];
+      if (steps.length) {
+        hasSteps = true;
+        var wrap = document.createElement('div');
+        wrap.className = 'tool-steps';
+        steps.forEach(function (st, si) { wrap.appendChild(buildToolStepEl(st, m.id, ri, si)); });
+        box.appendChild(wrap);
+      }
+    });
+
+    if (m.error) {
+      var errWrap = document.createElement('div');
+      errWrap.className = 'msg-error';
+      var strong = document.createElement('strong');
+      strong.textContent = m.errorTitle || '오류';
+      errWrap.appendChild(strong);
+      errWrap.appendChild(document.createTextNode(m.error || ''));
+      box.appendChild(errWrap);
+      return;
+    }
+
+    if (m.content) {
+      appendMdChunk(box, m.content, el, !!m.streaming);
+    } else if (!hasSteps) {
+      if (m.streaming) {
+        box.innerHTML = '<div class="typing" role="status" aria-label="응답 생성 중"><span></span><span></span><span></span></div>';
+      } else if (m.stopped) {
+        box.innerHTML = '<div class="msg-note">생성이 중지되었습니다.</div>';
+      } else {
+        box.innerHTML = '<div class="msg-note">응답 내용이 없습니다.</div>';
+      }
+      return;
+    }
+
+    if (m.stopped) {
+      var note = document.createElement('div');
+      note.className = 'msg-note';
+      note.textContent = '생성이 중지되었습니다.';
+      box.appendChild(note);
+    }
+    if (m.note) {
+      var note2 = document.createElement('div');
+      note2.className = 'msg-note';
+      note2.textContent = m.note;
+      box.appendChild(note2);
+    }
+  }
+
+  function findMessageEl(msgId) {
+    var els = document.querySelectorAll('#messages .msg');
+    for (var i = 0; i < els.length; i++) if (els[i].dataset.id === msgId) return els[i];
+    return null;
+  }
+
+  function renderMsgNow(conv, msg) {
+    if (!conv || conv.id !== state.activeId) return;
+    var el = findMessageEl(msg.id);
+    if (!el) return;
+    fillAssistantContent(el, msg);
+    autoScroll(false);
+  }
+
+  function scheduleRenderMessage(msg) {
+    if (rafMap.has(msg.id)) return;
+    var id = requestAnimationFrame(function () {
+      rafMap.delete(msg.id);
+      var els = document.querySelectorAll('#messages .msg');
+      var target = null;
+      for (var i = 0; i < els.length; i++) {
+        if (els[i].dataset.id === msg.id) { target = els[i]; break; }
+      }
+      if (!target) return;
+      fillAssistantContent(target, msg);
+      autoScroll(false);
+    });
+    rafMap.set(msg.id, id);
+  }
+
+  function renderChat(opts) {
+    var force = !!(opts && opts.forceBottom);
+    var conv = activeConv();
+    var msgs = conv ? conv.messages : [];
+    var welcome = $('#welcome');
+    var list = $('#messages');
+    if (msgs.length) welcome.hidden = true;
+    else welcome.hidden = false;
+    updateWelcomeSub();
+
+    list.innerHTML = '';
+    if (msgs.length) {
+      var frag = document.createDocumentFragment();
+      msgs.forEach(function (m) { frag.appendChild(buildMessageEl(m)); });
+      list.appendChild(frag);
+    }
+    autoScroll(force);
+    updateScrollDownBtn();
+  }
+
+  /* ============================================================
+     Scrolling
+     ============================================================ */
+  var stick = true;
+  var smoothJump = false;
+  var smoothJumpTimer = 0;
+
+  function scrollEl() { return $('#chatScroll'); }
+  function isNearBottom() {
+    var s = scrollEl();
+    return s.scrollHeight - s.scrollTop - s.clientHeight < 90;
+  }
+  function autoScroll(force) {
+    var s = scrollEl();
+    if (force) stick = true;
+    if (stick) s.scrollTop = s.scrollHeight;
+    updateScrollDownBtn();
+  }
+  function updateScrollDownBtn() {
+    var btn = $('#scrollDownBtn');
+    if (!btn) return;
+    var s = scrollEl();
+    btn.classList.toggle('show', s.scrollHeight - s.scrollTop - s.clientHeight > 140);
+  }
+
+  /* ============================================================
+     Composer
+     ============================================================ */
+  function autoGrowInput() {
+    var ta = $('#input');
+    ta.style.height = 'auto';
+    var max = 200;
+    var h = Math.min(ta.scrollHeight, max);
+    ta.style.height = h + 'px';
+    ta.style.overflowY = ta.scrollHeight > max ? 'auto' : 'hidden';
+  }
+
+  function updateComposerState() {
+    var input = $('#input');
+    var btn = $('#sendBtn');
+    var hasText = input.value.trim().length > 0 || pendingAttachments.length > 0;
+    var hasModel = state.connected === true && state.models.length > 0 && !!settings.model;
+    if (state.generating) {
+      btn.classList.add('stop');
+      btn.disabled = false;
+      btn.innerHTML = '<svg class="ic"><use href="#i-stop"/></svg>';
+      btn.setAttribute('aria-label', '응답 생성 중지');
+      btn.title = '중지';
+    } else {
+      btn.classList.remove('stop');
+      btn.disabled = !(hasText && hasModel);
+      btn.innerHTML = '<svg class="ic"><use href="#i-send"/></svg>';
+      btn.setAttribute('aria-label', '메시지 보내기');
+      btn.title = '메시지 보내기 (Enter)';
+    }
+  }
+
+  function fillPrompt(text) {
+    var input = $('#input');
+    input.value = text;
+    autoGrowInput();
+    updateComposerState();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  /* ============================================================
+     File attachments (text / code / image) — offline, no deps
+     ============================================================ */
+  var ATTACH = {
+    MAX_TEXT_BYTES: 200 * 1024,
+    MAX_IMAGE_BYTES: 8 * 1024 * 1024,
+    MAX_FILES: 8,
+    PREVIEW_EDGE: 256,
+    TEXT_EXTS: ['txt', 'md', 'markdown', 'json', 'jsonc', 'csv', 'tsv', 'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx',
+      'py', 'java', 'kt', 'kts', 'lua', 'luau', 'html', 'htm', 'css', 'scss', 'sass', 'less', 'xml', 'svg',
+      'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'env', 'log', 'sh', 'bash', 'bat', 'cmd', 'ps1', 'c', 'h',
+      'cpp', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'sql', 'swift', 'dart', 'r', 'gradle', 'properties',
+      'gitignore', 'dockerfile', 'makefile', 'vue', 'svelte', 'graphql', 'gql', 'proto', 'tex', 'rst', 'text']
+  };
+  var IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+  var pendingAttachments = [];
+  var VISION_MODEL_RE = /(llava|bakllava|moondream|vision|minicpm-v|internvl|pixtral|granite3\.[0-9]-vision|llama3\.2-vision|llama4|gemma3|qwen2\.5-?vl|qwen2\.5vl|qwen3-?vl|minicpm-o|llama-?3\.2.*vision|[:_-]vl\b)/i;
+
+  function fileExt(name) {
+    var m = /\.([A-Za-z0-9]+)$/.exec(String(name || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace(/\.0$/, '') + ' KB';
+    return (n / 1024 / 1024).toFixed(1).replace(/\.0$/, '') + ' MB';
+  }
+  function modelSupportsVision(name) {
+    return VISION_MODEL_RE.test(String(name || ''));
+  }
+
+  function copyAttachment(a) {
+    return {
+      id: a.id, kind: a.kind, name: a.name, size: a.size, mime: a.mime, ext: a.ext,
+      truncated: !!a.truncated, preview: a.preview || '', text: a.text || '', b64: a.b64 || ''
+    };
+  }
+
+  function sanitizeAttachments(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (a) {
+      if (!a || typeof a !== 'object') return;
+      var kind = a.kind === 'image' ? 'image' : (a.kind === 'text' ? 'text' : null);
+      if (!kind) return;
+      out.push({
+        id: typeof a.id === 'string' && a.id ? a.id : uid(),
+        kind: kind,
+        name: String(a.name || 'file').slice(0, 160),
+        size: typeof a.size === 'number' ? a.size : 0,
+        mime: String(a.mime || (kind === 'image' ? 'image/png' : 'text/plain')),
+        ext: String(a.ext || ''),
+        truncated: !!a.truncated,
+        preview: typeof a.preview === 'string' ? a.preview.slice(0, 500000) : '',
+        text: kind === 'text' && typeof a.text === 'string' ? a.text.slice(0, 600000) : '',
+        b64: kind === 'image' && typeof a.b64 === 'string' ? a.b64.slice(0, 20000000) : ''
+      });
+    });
+    return out;
+  }
+
+  function makeImagePreview(dataUrl) {
+    return new Promise(function (resolve) {
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var w = img.naturalWidth || img.width || 1;
+            var h = img.naturalHeight || img.height || 1;
+            var scale = Math.min(1, ATTACH.PREVIEW_EDGE / Math.max(w, h));
+            var cw = Math.max(1, Math.round(w * scale));
+            var ch = Math.max(1, Math.round(h * scale));
+            var canvas = document.createElement('canvas');
+            canvas.width = cw; canvas.height = ch;
+            var c = canvas.getContext('2d');
+            c.fillStyle = '#ffffff';
+            c.fillRect(0, 0, cw, ch);
+            c.drawImage(img, 0, 0, cw, ch);
+            resolve(canvas.toDataURL('image/jpeg', 0.74));
+          } catch (e) { resolve(''); }
+        };
+        img.onerror = function () { resolve(''); };
+        img.src = dataUrl;
+      } catch (e) { resolve(''); }
+    });
+  }
+
+  function readTextAttachment(file, name, ext) {
+    var truncated = file.size > ATTACH.MAX_TEXT_BYTES;
+    var slice = truncated ? file.slice(0, ATTACH.MAX_TEXT_BYTES) : file;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || '');
+      if (truncated) {
+        var nl = text.lastIndexOf('\n');
+        if (nl > ATTACH.MAX_TEXT_BYTES * 0.6) text = text.slice(0, nl);
+        text += '\n… (앞부분만 첨부됨 — 원본 ' + fmtBytes(file.size) + ')';
+      }
+      if (!text.trim()) { toast('빈 파일이에요: ' + name); return; }
+      pendingAttachments.push({
+        id: uid(), kind: 'text', name: name, size: file.size,
+        mime: file.type || 'text/plain', ext: ext || 'txt',
+        truncated: truncated, text: text, preview: '', b64: ''
+      });
+      renderAttachStrip();
+      updateComposerState();
+      if (truncated) toast(name + ' 은(는) 커서 앞부분 ' + fmtBytes(ATTACH.MAX_TEXT_BYTES) + '만 첨부했어요');
+    };
+    reader.onerror = function () { toast('파일을 읽지 못했어요: ' + name); };
+    reader.readAsText(slice);
+  }
+
+  function readImageAttachment(file, name, ext) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var dataUrl = String(reader.result || '');
+      var comma = dataUrl.indexOf(',');
+      var b64 = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+      var m = /^data:([^;]+);/.exec(dataUrl);
+      var mime = (m && m[1]) || file.type || 'image/png';
+      makeImagePreview(dataUrl).then(function (preview) {
+        pendingAttachments.push({
+          id: uid(), kind: 'image', name: name, size: file.size,
+          mime: mime, ext: ext || 'png', truncated: false, text: '',
+          preview: preview || '', b64: b64
+        });
+        renderAttachStrip();
+        updateComposerState();
+      });
+    };
+    reader.onerror = function () { toast('이미지를 읽지 못했어요: ' + name); };
+    reader.readAsDataURL(file);
+  }
+
+  function readAttachment(file) {
+    if (!file) return;
+    var name = String(file.name || '').trim();
+    var type = String(file.type || '');
+    var ext = fileExt(name);
+    var imageByType = /^image\/(png|jpeg|webp|gif)$/i.test(type);
+    if (!ext && imageByType) ext = (type.split('/')[1] || 'png').toLowerCase().replace('jpeg', 'jpg');
+    var isImage = IMAGE_EXTS.indexOf(ext) !== -1 || imageByType;
+    if (!name) name = isImage ? ('pasted-image.' + (ext || 'png')) : ('첨부파일.' + (ext || 'txt'));
+    if (isImage) {
+      if (file.size > ATTACH.MAX_IMAGE_BYTES) { toast('이미지가 너무 커요 (최대 8MB): ' + name); return; }
+      readImageAttachment(file, name, ext);
+      return;
+    }
+    var isText = ATTACH.TEXT_EXTS.indexOf(ext) !== -1 || (!ext && file.size <= ATTACH.MAX_TEXT_BYTES) ||
+      /^(text\/|application\/(json|xml|x-yaml|yaml|javascript|typescript|x-sh|x-httpd-php|toml|sql))/i.test(type);
+    if (!isText) { toast('지원하지 않는 형식이에요: ' + name + ' — 텍스트·코드·이미지만 첨부할 수 있어요'); return; }
+    readTextAttachment(file, name, ext);
+  }
+
+  function addFiles(files) {
+    var arr = Array.prototype.slice.call(files || []);
+    if (!arr.length) return;
+    var room = ATTACH.MAX_FILES - pendingAttachments.length;
+    if (room <= 0) { toast('첨부는 최대 ' + ATTACH.MAX_FILES + '개까지 가능해요'); return; }
+    if (arr.length > room) { toast('첨부는 최대 ' + ATTACH.MAX_FILES + '개까지만 가능해요 (앞의 ' + room + '개만 추가)'); arr = arr.slice(0, room); }
+    arr.forEach(function (f) { readAttachment(f); });
+  }
+
+  function renderAttachStrip() {
+    var strip = $('#attachStrip');
+    if (!strip) return;
+    strip.innerHTML = '';
+    if (!pendingAttachments.length) { strip.hidden = true; return; }
+    strip.hidden = false;
+    pendingAttachments.forEach(function (a) {
+      var chip = document.createElement('div');
+      chip.className = 'attach-chip';
+      chip.dataset.attId = a.id;
+      var thumb;
+      if (a.kind === 'image') {
+        thumb = a.preview
+          ? '<img class="att-thumb-sm" src="' + a.preview + '" alt="">'
+          : '<span class="att-ico"><svg class="ic"><use href="#i-image"/></svg></span>';
+      } else {
+        thumb = '<span class="att-ico"><svg class="ic"><use href="#i-file"/></svg></span>';
+      }
+      var sub = fmtBytes(a.size) + ' · ' + (a.kind === 'image' ? '이미지' : '텍스트');
+      if (a.truncated) sub += ' · <span class="attach-warn">앞부분만</span>';
+      chip.innerHTML = thumb +
+        '<span class="attach-meta"><span class="attach-name" title="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + '</span>' +
+        '<span class="attach-sub">' + sub + '</span></span>' +
+        '<button class="attach-remove" type="button" data-att-remove="' + escapeHtml(a.id) + '" aria-label="첨부 제거" title="첨부 제거"><svg class="ic"><use href="#i-x"/></svg></button>';
+      strip.appendChild(chip);
+    });
+    var hasImage = pendingAttachments.some(function (a) { return a.kind === 'image'; });
+    if (hasImage && !modelSupportsVision(settings.model)) {
+      var tip = document.createElement('div');
+      tip.className = 'attach-tip';
+      tip.textContent = '팁: ' + (settings.model || '현재 모델') + ' 은(는) 이미지(비전) 인식을 지원하지 않을 수 있어요. 이미지는 llava·qwen2.5vl 같은 비전 모델에서 제대로 보여요.';
+      strip.appendChild(tip);
+    }
+  }
+
+  function buildBubbleAtts(atts) {
+    var wrap = document.createElement('div');
+    wrap.className = 'bubble-atts';
+    wrap.innerHTML = atts.map(function (a) {
+      var thumb = (a.kind === 'image' && a.preview)
+        ? '<img src="' + a.preview + '" alt="">'
+        : '<span class="att-ico"><svg class="ic"><use href="' + (a.kind === 'image' ? '#i-image' : '#i-file') + '"/></svg></span>';
+      var sub = fmtBytes(a.size) + (a.kind === 'image' ? ' · 이미지' : '') + (a.truncated ? ' · 앞부분만' : '');
+      return '<span class="bubble-att">' + thumb +
+        '<span class="att-meta"><span class="att-name" title="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + '</span>' +
+        '<span class="att-sub">' + escapeHtml(sub) + '</span></span></span>';
+    }).join('');
+    return wrap;
+  }
+
+  function extLang(a) {
+    var e = String(a.ext || '').toLowerCase() || fileExt(a.name);
+    var map = { md: 'markdown', markdown: 'markdown', yml: 'yaml', txt: 'text', text: 'text', py: 'python', js: 'javascript', ts: 'typescript' };
+    return map[e] || e || 'text';
+  }
+
+  // Ollama 로 보낼 사용자 메시지: 글 본문 + 텍스트 첨부(코드 블록) + 이미지(base64 배열)
+  function buildUserHistoryMessage(m) {
+    var text = typeof m.content === 'string' ? m.content : '';
+    var atts = Array.isArray(m.attachments) ? m.attachments : [];
+    var images = [];
+    atts.forEach(function (a) {
+      if (a.kind === 'image') {
+        if (a.b64) images.push(a.b64);
+      } else if (a.kind === 'text') {
+        text += '\n\n[첨부 파일: ' + a.name + (a.truncated ? ' — 앞부분만' : '') + ']\n```' + extLang(a) + '\n' + (a.text || '') + '\n```';
+      }
+    });
+    if (!text.trim() && !images.length) return null;
+    var out = { role: 'user', content: text || ' ' };
+    if (images.length) out.images = images;
+    return out;
+  }
+
+  // ---- localStorage 저장: 용량 초과 시 단계적으로 줄여 저장 ----
+  function slimAttachmentsForStorage(atts, mode) {
+    if (!Array.isArray(atts)) return atts;
+    return atts.map(function (a) {
+      if (!a || typeof a !== 'object') return a;
+      var c = {};
+      for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k)) c[k] = a[k];
+      if (mode === 'slim') {
+        if (c.kind === 'image') c.b64 = '';
+        if (c.kind === 'text' && typeof c.text === 'string' && c.text.length > 4000) c.text = c.text.slice(0, 4000) + '\n… (저장 공간 부족으로 줄임)';
+      } else if (mode === 'tiny') {
+        if (c.kind === 'image') { c.b64 = ''; }
+        if (c.kind === 'text') { c.text = ''; c.preview = ''; }
+      }
+      return c;
+    });
+  }
+  function mapConversationsAttachments(mode) {
+    return conversations.map(function (c) {
+      var cc = {};
+      for (var k in c) if (Object.prototype.hasOwnProperty.call(c, k)) cc[k] = c[k];
+      cc.messages = (c.messages || []).map(function (m) {
+        if (m.role !== 'user' || !Array.isArray(m.attachments) || !m.attachments.length) return m;
+        var copy = {};
+        for (var k2 in m) if (Object.prototype.hasOwnProperty.call(m, k2)) copy[k2] = m[k2];
+        copy.attachments = slimAttachmentsForStorage(m.attachments, mode);
+        return copy;
+      });
+      return cc;
+    });
+  }
+  var quotaToastAt = 0;
+  function persistConversations() {
+    if (storeJSON(LS.convs, conversations)) return true;
+    if (storeJSON(LS.convs, mapConversationsAttachments('slim'))) {
+      if (Date.now() - quotaToastAt > 5000) { quotaToastAt = Date.now(); toast('저장 공간이 부족해 첨부 이미지 원본·긴 텍스트 일부는 저장하지 못했어요 (미리보기·짧은 내용만 유지)'); }
+      return true;
+    }
+    if (storeJSON(LS.convs, mapConversationsAttachments('tiny'))) {
+      if (Date.now() - quotaToastAt > 5000) { quotaToastAt = Date.now(); toast('저장 공간이 부족해 첨부 내용은 저장하지 못하고 파일 이름만 남겼어요'); }
+      return true;
+    }
+    if (Date.now() - quotaToastAt > 5000) { quotaToastAt = Date.now(); toast('저장 공간이 부족해 대화를 저장하지 못했어요'); }
+    return false;
+  }
+
+  /* ============================================================
+     Sending and streaming
+     ============================================================ */
+  function sendMessage(rawText) {
+    var text = (rawText != null ? String(rawText) : $('#input').value).trim();
+    var atts = pendingAttachments.slice();
+    if (!text && !atts.length) return;
+    if (state.generating) return;
+    if (state.connected !== true || !state.models.length) {
+      toast('Ollama에 연결되지 않았습니다. 연결을 확인해 주세요');
+      return;
+    }
+    if (!settings.model) return;
+    var titleSrc = text || ('첨부: ' + atts[0].name);
+
+    var conv = activeConv();
+    if (!conv) {
+      conv = {
+        id: uid(),
+        title: makeTitle(titleSrc),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        messages: []
+      };
+      conversations.unshift(conv);
+      state.activeId = conv.id;
+      ui.lastActiveId = conv.id;
+      storeJSON(LS.ui, ui);
+    }
+    var hadUser = conv.messages.some(function (m) { return m.role === 'user'; });
+    var userMsg = { id: uid(), role: 'user', content: text, ts: Date.now() };
+    if (atts.length) userMsg.attachments = atts.map(copyAttachment);
+    conv.messages.push(userMsg);
+    if (!hadUser) conv.title = makeTitle(titleSrc);
+    conv.updatedAt = Date.now();
+    sortConversations();
+    persistConversations();
+
+    var input = $('#input');
+    input.value = '';
+    autoGrowInput();
+    pendingAttachments = [];
+    renderAttachStrip();
+    updateComposerState();
+    renderSidebar();
+    renderChat({ forceBottom: true });
+
+    generateReply(conv);
+  }
+
+  function stopGeneration() {
+    if (state.abortCtrl) {
+      try { state.abortCtrl.abort(); } catch (e) {}
+    }
+    if (state.pendingStep) {
+      state.pendingStop = true;
+      var ps = state.pendingStep;
+      cancelToolStep(ps.conv, ps.msg, ps.step);
+    }
+  }
+
+  /* ---- history for Ollama (includes tool_calls / tool messages) ---- */
+  function toolStepForModel(step) {
+    if (step.status === 'cancelled') return '사용자가 이 도구 실행을 취소했습니다. 도구는 실행되지 않았습니다.';
+    if (step.status === 'error') return '도구 실행 오류: ' + (step.resultText || '알 수 없는 오류');
+    return String(step.resultText == null ? '' : step.resultText).slice(0, 12000);
+  }
+
+  function appendAssistantRoundsToHistory(history, m) {
+    var rounds = Array.isArray(m.toolRounds) ? m.toolRounds : [];
+    rounds.forEach(function (r) {
+      var steps = (r && Array.isArray(r.steps)) ? r.steps : [];
+      if (!steps.length) return;
+      var calls = steps.map(function (st) {
+        return { id: st.id || uid(), type: 'function', function: { name: st.name, arguments: st.args || {} } };
+      });
+      history.push({ role: 'assistant', content: String(r.text || ''), tool_calls: calls });
+      steps.forEach(function (st) {
+        history.push({ role: 'tool', tool_name: st.name, content: toolStepForModel(st) });
+      });
+    });
+    if (String(m.content || '').trim()) history.push({ role: 'assistant', content: m.content });
+  }
+
+  function buildOllamaHistory(conv, aMsg) {
+    var history = [];
+    var sp = String(settings.systemPrompt || '').trim();
+    if (sp) history.push({ role: 'system', content: sp });
+    for (var i = 0; i < conv.messages.length; i++) {
+      var m = conv.messages[i];
+      if (m === aMsg) break;
+      if (m.role === 'user') {
+        var hm = buildUserHistoryMessage(m);
+        if (hm) history.push(hm);
+      } else if (m.role === 'assistant') {
+        if (m.streaming && !(m.toolRounds && m.toolRounds.length)) continue;
+        if (m.error && !(m.toolRounds && m.toolRounds.length)) continue;
+        appendAssistantRoundsToHistory(history, m);
+      }
+    }
+    appendAssistantRoundsToHistory(history, aMsg);
+    return history;
+  }
+
+  /* ---- tool steps (approval + execution) ---- */
+  function executeToolStep(conv, aMsg, step, cb) {
+    step.status = 'running';
+    renderMsgNow(conv, aMsg);
+    mcpRequest('/mcp/tools/call', { method: 'POST', body: { server: step.server, tool: step.tool, arguments: step.args || {} } })
+      .then(function (res) {
+        if (res && res.ok === false) {
+          step.status = 'error';
+          step.isError = true;
+          step.resultText = res.error || '도구 실행에 실패했습니다.';
+        } else {
+          step.isError = !!(res && res.isError);
+          step.status = step.isError ? 'error' : 'done';
+          step.resultText = (res && typeof res.text === 'string') ? res.text : '';
+          if (step.isError && !step.resultText) step.resultText = '도구가 오류로 응답했습니다.';
+        }
+        if (res && typeof res.duration_ms === 'number') step.duration_ms = res.duration_ms;
+      })
+      .catch(function (e) {
+        step.status = 'error';
+        step.isError = true;
+        step.resultText = (e && e.message) ? e.message : String(e);
+      })
+      .then(function () {
+        renderMsgNow(conv, aMsg);
+        cb();
+      });
+  }
+
+  function processToolSteps(conv, aMsg, roundRec, doneCb) {
+    var steps = roundRec.steps || [];
+    var step = null;
+    for (var i = 0; i < steps.length; i++) {
+      if (steps[i].status === 'pending') { step = steps[i]; break; }
+    }
+    if (!step) { doneCb(); return; }
+    if (step.known === false) {
+      step.status = 'error';
+      step.isError = true;
+      step.resultText = '모델이 존재하지 않는 도구를 호출했습니다: ' + (step.tool || step.name);
+      renderMsgNow(conv, aMsg);
+      processToolSteps(conv, aMsg, roundRec, doneCb);
+      return;
+    }
+    if (settings.mcpAutoApproveReadOnly && step.readOnly) {
+      step.auto = true;
+      executeToolStep(conv, aMsg, step, function () { processToolSteps(conv, aMsg, roundRec, doneCb); });
+      return;
+    }
+    state.pendingStep = { conv: conv, msg: aMsg, step: step, onDone: function () { processToolSteps(conv, aMsg, roundRec, doneCb); } };
+    renderMsgNow(conv, aMsg);
+  }
+
+  function approveToolStep(conv, aMsg, step) {
+    if (!state.pendingStep || state.pendingStep.step !== step) return;
+    if (state.generating !== true) return;
+    var pending = state.pendingStep;
+    state.pendingStep = null;
+    executeToolStep(conv, aMsg, step, function () { pending.onDone(); });
+  }
+
+  function cancelToolStep(conv, aMsg, step) {
+    if (!state.pendingStep || state.pendingStep.step !== step) return;
+    var pending = state.pendingStep;
+    state.pendingStep = null;
+    step.status = 'cancelled';
+    renderMsgNow(conv, aMsg);
+    pending.onDone();
+  }
+
+  function finishAssistantTurn(conv, aMsg) {
+    if (rafMap.has(aMsg.id)) {
+      cancelAnimationFrame(rafMap.get(aMsg.id));
+      rafMap.delete(aMsg.id);
+    }
+    aMsg.streaming = false;
+    state.generating = false;
+    state.abortCtrl = null;
+    state.pendingStep = null;
+    state.pendingStop = false;
+    var stillExists = false;
+    for (var k = 0; k < conversations.length; k++) {
+      if (conversations[k].id === conv.id) { stillExists = true; break; }
+    }
+    if (stillExists) {
+      conv.updatedAt = Date.now();
+      sortConversations();
+      persistConversations();
+    }
+    if (conv.id === state.activeId) renderChat({ forceBottom: false });
+    updateComposerState();
+    renderSidebar();
+  }
+
+  function generateReply(conv) {
+    if (state.generating) return;
+    var model = settings.model;
+    var aMsg = { id: uid(), role: 'assistant', content: '', ts: Date.now(), model: model, streaming: true, toolRounds: [] };
+    conv.messages.push(aMsg);
+    conv.updatedAt = Date.now();
+    state.generating = true;
+    state.abortCtrl = null;
+    state.pendingStep = null;
+    state.pendingStop = false;
+    updateComposerState();
+    if (conv.id === state.activeId) renderChat({ forceBottom: false });
+    else renderSidebar();
+    runAssistantRound(conv, aMsg, model, 0);
+  }
+
+  /* ---- one Ollama round: stream → (tool_calls → 승인·실행 → 다음 라운드) 또는 최종 답변 ---- */
+  function runAssistantRound(conv, aMsg, model, roundIndex) {
+    var MAX_ROUNDS = 4;
+    if (roundIndex >= MAX_ROUNDS) {
+      aMsg.note = '도구 호출은 최대 ' + MAX_ROUNDS + '번까지 이어서 진행합니다. 여기서 멈췄어요.';
+      finishAssistantTurn(conv, aMsg);
+      return;
+    }
+    var tc = activeToolDefs();
+    var payload = {
+      model: model,
+      messages: buildOllamaHistory(conv, aMsg),
+      stream: true,
+      options: { temperature: Number(settings.temperature) }
+    };
+    if (tc.defs.length) payload.tools = tc.defs;
+
+    var ctrl = new AbortController();
+    state.abortCtrl = ctrl;
+    aMsg.streaming = true;
+    aMsg.content = '';
+    var roundText = '';
+    var roundCalls = [];
+    var doneReceived = false;
+    var streamErrMsg = null;
+    renderMsgNow(conv, aMsg);
+
+    function handleLine(line) {
+      var s = String(line).trim();
+      if (!s) return;
+      var obj;
+      try { obj = JSON.parse(s); } catch (e) { return; }
+      if (obj && obj.error) { streamErrMsg = String(obj.error); return; }
+      if (obj && obj.message && Array.isArray(obj.message.tool_calls)) {
+        obj.message.tool_calls.forEach(function (c) { if (c) roundCalls.push(c); });
+      }
+      var piece = '';
+      if (obj && obj.message && typeof obj.message.content === 'string') piece = obj.message.content;
+      else if (obj && typeof obj.response === 'string') piece = obj.response;
+      if (piece) {
+        roundText += piece;
+        aMsg.content = roundText;
+        if (conv.id === state.activeId) scheduleRenderMessage(aMsg);
+      }
+      if (obj && obj.done === true) doneReceived = true;
+    }
+
+    fetch(apiBase() + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) { return t; }, function () { return ''; }).then(function (t) {
+          var detail = t;
+          try { var j = JSON.parse(t); if (j && j.error) detail = j.error; } catch (e) {}
+          var err = new Error(detail || ('HTTP ' + res.status));
+          err.status = res.status;
+          throw err;
+        });
+      }
+      if (res.body && typeof res.body.getReader === 'function') {
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder('utf-8');
+        var buf = '';
+        function pump() {
+          return reader.read().then(function (chunk) {
+            if (chunk.done) {
+              buf += decoder.decode();
+              if (buf.trim()) handleLine(buf);
+              return;
+            }
+            buf += decoder.decode(chunk.value, { stream: true });
+            var nl;
+            while ((nl = buf.indexOf('\n')) !== -1) {
+              var line = buf.slice(0, nl);
+              buf = buf.slice(nl + 1);
+              handleLine(line);
+            }
+            return pump();
+          });
+        }
+        return pump();
+      }
+      return res.text().then(function (txt) { String(txt).split('\n').forEach(handleLine); });
+    }).then(function () {
+      state.abortCtrl = null;
+      if (streamErrMsg) throw new Error(streamErrMsg);
+
+      var calls = roundCalls.filter(function (c) { return c && c.function && c.function.name; });
+      if (calls.length) {
+        var roundRec = { text: roundText, steps: [] };
+        calls.forEach(function (call) {
+          var fn = call.function || {};
+          var rawName = String(fn.name || '');
+          var args = fn.arguments;
+          if (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = { _raw: args }; } }
+          if (!args || typeof args !== 'object' || Array.isArray(args)) args = {};
+          var mp = tc.map[rawName];
+          roundRec.steps.push({
+            id: uid(),
+            server: mp ? mp.server : '',
+            serverName: mp ? mp.serverName : '알 수 없는 서버',
+            tool: mp ? mp.tool : rawName,
+            name: rawName,
+            args: args,
+            readOnly: !!(mp && mp.readOnly),
+            known: !!mp,
+            status: 'pending'
+          });
+        });
+        aMsg.content = '';
+        aMsg.streaming = false;
+        if (!Array.isArray(aMsg.toolRounds)) aMsg.toolRounds = [];
+        aMsg.toolRounds.push(roundRec);
+        renderMsgNow(conv, aMsg);
+        processToolSteps(conv, aMsg, roundRec, function () {
+          if (state.pendingStop) {
+            aMsg.stopped = true;
+            finishAssistantTurn(conv, aMsg);
+            return;
+          }
+          runAssistantRound(conv, aMsg, model, roundIndex + 1);
+        });
+        return;
+      }
+
+      aMsg.content = roundText;
+      aMsg.streaming = false;
+      if (!roundText) {
+        aMsg.errorTitle = '빈 응답';
+        aMsg.error = doneReceived
+          ? '모델이 빈 응답을 보냈습니다. 다시 시도해 보세요.'
+          : '응답 스트림이 내용 없이 끝났습니다. 다시 시도해 보세요.';
+      }
+      finishAssistantTurn(conv, aMsg);
+    }).catch(function (err) {
+      state.abortCtrl = null;
+      if (err && (err.name === 'AbortError' || (ctrl && ctrl.signal && ctrl.signal.aborted))) {
+        aMsg.content = roundText;
+        aMsg.streaming = false;
+        aMsg.stopped = true;
+        finishAssistantTurn(conv, aMsg);
+        return;
+      }
+      if (err && typeof err.status === 'number') {
+        if (err.status === 404) {
+          aMsg.errorTitle = '모델을 찾을 수 없습니다';
+          aMsg.error = '“' + model + '” 모델이 설치되어 있지 않습니다.\n\nPowerShell에서 다음 명령으로 받아 주세요:\n  ollama pull ' + model;
+        } else {
+          aMsg.errorTitle = 'Ollama 오류 (HTTP ' + err.status + ')';
+          aMsg.error = (err.message || '알 수 없는 오류') + '\n\nOllama가 실행 중인지, 모델 이름이 맞는지 확인하세요.';
+        }
+        finishAssistantTurn(conv, aMsg);
+        return;
+      }
+      if (err instanceof TypeError || /fetch|network|load failed/i.test(String(err && err.message))) {
+        aMsg.errorTitle = 'Ollama 서버에 연결할 수 없습니다';
+        aMsg.error = connectionErrorHelp();
+        finishAssistantTurn(conv, aMsg);
+        return;
+      }
+      aMsg.errorTitle = '응답 생성 중 오류';
+      aMsg.error = (err && err.message) ? err.message : String(err);
+      finishAssistantTurn(conv, aMsg);
+    });
+  }
+
+  /* ============================================================
+     Message actions (copy / edit / regenerate)
+     ============================================================ */
+  function copyText(text) {
+    var s = String(text == null ? '' : text);
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(s).then(function () { return true; }, function () { return legacyCopy(s); });
+    }
+    return Promise.resolve(legacyCopy(s));
+  }
+  function legacyCopy(s) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = s;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function flashCopyCodeButton(btn, ok) {
+    var label = btn.querySelector('.copy-label');
+    var use = btn.querySelector('use');
+    btn.classList.add('copied');
+    if (label) label.textContent = ok ? '복사됨' : '복사 실패';
+    if (use) use.setAttribute('href', ok ? '#i-check' : '#i-copy');
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () {
+      if (label) label.textContent = '복사';
+      if (use) use.setAttribute('href', '#i-copy');
+      btn.classList.remove('copied');
+    }, 1600);
+  }
+
+  function flashIconCopyButton(btn, ok) {
+    var use = btn.querySelector('use');
+    if (!use) return;
+    var oldHref = use.getAttribute('href') || '#i-copy';
+    if (ok) {
+      use.setAttribute('href', '#i-check');
+      btn.classList.add('ok');
+    }
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () {
+      use.setAttribute('href', oldHref);
+      btn.classList.remove('ok');
+    }, 1600);
+    if (!ok) toast('복사하지 못했습니다');
+  }
+
+  function startEditMessage(conv, msg, msgEl) {
+    if (state.generating) { toast('응답을 멈춘 뒤에 수정하세요'); return; }
+    if (msgEl.classList.contains('editing')) return;
+    msgEl.classList.add('editing');
+    var col = msgEl.querySelector('.msg-col');
+
+    var box = document.createElement('div');
+    box.className = 'edit-box';
+    var ta = document.createElement('textarea');
+    ta.value = msg.content;
+    ta.rows = clamp(msg.content.split('\n').length, 2, 10);
+    ta.setAttribute('aria-label', '메시지 수정');
+    var acts = document.createElement('div');
+    acts.className = 'edit-actions';
+    acts.innerHTML =
+      '<button class="btn sm" type="button" data-edit="cancel">취소</button>' +
+      '<button class="btn primary sm" type="button" data-edit="save">저장 후 다시 전송</button>';
+    box.appendChild(ta);
+    box.appendChild(acts);
+    col.appendChild(box);
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+
+    var sent = false;
+    function close() {
+      box.remove();
+      msgEl.classList.remove('editing');
+    }
+    function submit() {
+      if (sent) return;
+      var v = ta.value.trim();
+      if (!v) { ta.focus(); return; }
+      if (v === msg.content) { close(); return; }
+      sent = true;
+      var idx = conv.messages.indexOf(msg);
+      if (idx < 0) { close(); return; }
+      conv.messages = conv.messages.slice(0, idx);
+      msg.content = v;
+      msg.ts = Date.now();
+      delete msg.error;
+      delete msg.errorTitle;
+      delete msg.stopped;
+      conv.messages.push(msg);
+      conv.updatedAt = Date.now();
+      persistConversations();
+      renderChat({ forceBottom: false });
+      generateReply(conv);
+    }
+    ta.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+    acts.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.edit === 'cancel') close();
+      else submit();
+    });
+  }
+
+  function regenerate(conv, msg) {
+    if (state.generating) { toast('응답을 멈춘 뒤에 다시 생성하세요'); return; }
+    var idx = conv.messages.indexOf(msg);
+    if (idx < 0) return;
+    conv.messages = conv.messages.slice(0, idx);
+    conv.updatedAt = Date.now();
+    persistConversations();
+    renderChat({ forceBottom: false });
+    generateReply(conv);
+  }
+
+  function onMessagesClick(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var msgEl = btn.closest('.msg');
+    if (!msgEl) return;
+    var conv = activeConv();
+    if (!conv) return;
+    var msg = null;
+    for (var i = 0; i < conv.messages.length; i++) if (conv.messages[i].id === msgEl.dataset.id) { msg = conv.messages[i]; break; }
+    if (!msg) return;
+
+    var toolAct = btn.dataset.toolAct;
+    if (toolAct === 'run' || toolAct === 'cancel') {
+      var ri2 = Number(btn.dataset.round), si2 = Number(btn.dataset.step);
+      var rr = (msg.toolRounds || [])[ri2];
+      var st = rr && rr.steps && rr.steps[si2];
+      if (!st) return;
+      if (toolAct === 'run') approveToolStep(conv, msg, st);
+      else cancelToolStep(conv, msg, st);
+      return;
+    }
+
+    if (btn.classList.contains('code-copy')) {
+      var idx = Number(btn.dataset.codeIdx);
+      var code = msgEl._codes && msgEl._codes[idx];
+      if (typeof code !== 'string') return;
+      copyText(code).then(function (ok) { flashCopyCodeButton(btn, ok); });
+      return;
+    }
+    var action = btn.dataset.action;
+    if (action === 'copy-user' || action === 'copy-assistant') {
+      copyText(msg.content).then(function (ok) { flashIconCopyButton(btn, ok); });
+    } else if (action === 'edit') {
+      startEditMessage(conv, msg, msgEl);
+    } else if (action === 'regenerate') {
+      regenerate(conv, msg);
+    }
+  }
+
+  /* ============================================================
+     Theme / sidebar toggles
+     ============================================================ */
+  function applyTheme() {
+    var t = settings.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    var use = $('#themeIconUse');
+    if (use) use.setAttribute('href', t === 'light' ? '#i-moon' : '#i-sun');
+    var btn = $('#themeToggle');
+    if (btn) {
+      var label = t === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+  }
+  function toggleTheme() {
+    settings.theme = settings.theme === 'light' ? 'dark' : 'light';
+    storeJSON(LS.settings, settings);
+    applyTheme();
+  }
+
+  function applySidebarState() {
+    var desktop = window.matchMedia('(min-width: 821px)').matches;
+    var app = $('#app');
+    app.classList.toggle('sidebar-collapsed', desktop && !!ui.sidebarCollapsed);
+    if (desktop) app.classList.remove('nav-open');
+  }
+  function toggleSidebar() {
+    var app = $('#app');
+    if (window.matchMedia('(max-width: 820px)').matches) {
+      app.classList.toggle('nav-open');
+    } else {
+      ui.sidebarCollapsed = !ui.sidebarCollapsed;
+      storeJSON(LS.ui, ui);
+      applySidebarState();
+    }
+  }
+  function closeMobileNav() {
+    var app = $('#app');
+    if (app) app.classList.remove('nav-open');
+  }
+
+  /* ============================================================
+     Modals
+     ============================================================ */
+  function openModal(el) {
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+  }
+  function closeModal(el) {
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    if (el.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch (e) {}
+    }
+  }
+  function isOpen(el) { return el.classList.contains('open'); }
+
+  function openConfirm(opts) {
+    opts = opts || {};
+    $('#confirmTitle').textContent = opts.title || '확인';
+    $('#confirmMsg').textContent = opts.message || '';
+    var ok = $('#confirmOk');
+    ok.textContent = opts.okLabel || '확인';
+    ok.className = 'btn ' + (opts.danger === false ? 'primary' : 'danger');
+    confirmAction = typeof opts.onOk === 'function' ? opts.onOk : null;
+    openModal($('#confirmModal'));
+    setTimeout(function () { try { ok.focus(); } catch (e) {} }, 30);
+  }
+  function closeConfirm() {
+    closeModal($('#confirmModal'));
+    confirmAction = null;
+  }
+
+  function updatePresetChips(value) {
+    var v = String(value || '').trim();
+    $$('.preset-chip').forEach(function (b) {
+      var p = null;
+      for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === b.dataset.preset) p = PRESETS[i];
+      b.classList.toggle('active', !!p && p.text.trim() === v);
+    });
+  }
+
+  function updateTempUI(v) {
+    var val = clamp(Number(v) || 0, 0, 1.5);
+    var range = $('#setTemp');
+    $('#tempVal').textContent = val.toFixed(1);
+    range.style.setProperty('--pct', ((val / 1.5) * 100).toFixed(1) + '%');
+  }
+
+  function updateDataInfo() {
+    var msgCount = 0;
+    conversations.forEach(function (c) { msgCount += c.messages.length; });
+    var el = $('#dataInfo');
+    if (el) el.textContent = '현재 대화 ' + conversations.length + '개 · 메시지 ' + msgCount + '개';
+  }
+
+  function openSettings() {
+    closeMobileNav();
+    $('#setUrl').value = settings.baseUrl;
+    $('#setPrompt').value = settings.systemPrompt;
+    $('#setTemp').value = String(settings.temperature);
+    updateTempUI(settings.temperature);
+    updatePresetChips(settings.systemPrompt);
+    updateDataInfo();
+    renderHelp();
+    openModal($('#settingsModal'));
+    setTimeout(function () { try { $('#setUrl').focus(); } catch (e) {} }, 60);
+  }
+
+  function saveSettings() {
+    var url = $('#setUrl').value.trim();
+    if (!url) url = DEFAULT_BASE;
+    if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+      toast('서버 주소는 http:// 또는 https:// 로 시작해야 합니다');
+      $('#setUrl').focus();
+      return;
+    }
+    url = url.replace(/\/+$/, '');
+    var prompt = $('#setPrompt').value;
+    var temp = clamp(parseFloat($('#setTemp').value), 0, 1.5);
+    if (!isFinite(temp)) temp = 0.7;
+    var urlChanged = url !== settings.baseUrl;
+    settings.baseUrl = url;
+    settings.systemPrompt = prompt;
+    settings.temperature = Math.round(temp * 10) / 10;
+    storeJSON(LS.settings, settings);
+    closeModal($('#settingsModal'));
+    toast('설정이 저장되었습니다');
+    if (urlChanged) {
+      setConnStatus('checking');
+      checkConnection(false);
+    }
+  }
+
+  function exportChats() {
+    if (!conversations.length) { toast('내보낼 대화가 없습니다'); return; }
+    var payload = { app: 'local-ai-chat', version: 1, exportedAt: new Date().toISOString(), conversations: conversations };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var d = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    a.href = url;
+    a.download = 'local-ai-chats-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('대화 ' + conversations.length + '개를 내보냈습니다');
+  }
+
+  function handleImportFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(String(reader.result)); } catch (e) { toast('JSON 파일을 읽을 수 없습니다'); return; }
+      var arr = Array.isArray(data) ? data : (data && Array.isArray(data.conversations) ? data.conversations : null);
+      if (!arr) { toast('대화 백업 파일 형식이 아닙니다'); return; }
+      var cleaned = [];
+      arr.forEach(function (c) {
+        if (!c || typeof c !== 'object' || !Array.isArray(c.messages)) return;
+        var msgs = [];
+        c.messages.forEach(function (m) {
+          if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string') return;
+          var msgIn = {
+            id: typeof m.id === 'string' && m.id ? m.id : uid(),
+            role: m.role,
+            content: m.content,
+            ts: typeof m.ts === 'number' ? m.ts : Date.now()
+          };
+          if (m.role === 'assistant') {
+            var roundsIn = sanitizeToolRounds(m.toolRounds);
+            if (roundsIn.length) msgIn.toolRounds = roundsIn;
+          }
+          if (m.role === 'user') {
+            var attsImp = sanitizeAttachments(m.attachments);
+            if (attsImp.length) msgIn.attachments = attsImp;
+          }
+          msgs.push(msgIn);
+        });
+        if (!msgs.length) return;
+        var firstUser = msgs.filter(function (m) { return m.role === 'user'; })[0];
+        cleaned.push({
+          id: typeof c.id === 'string' && c.id ? c.id : uid(),
+          title: typeof c.title === 'string' && c.title.trim() ? c.title.slice(0, 80) : makeTitle(firstUser ? firstUser.content : '가져온 대화'),
+          createdAt: typeof c.createdAt === 'number' ? c.createdAt : Date.now(),
+          updatedAt: typeof c.updatedAt === 'number' ? c.updatedAt : Date.now(),
+          messages: msgs
+        });
+      });
+      if (!cleaned.length) { toast('가져올 대화가 없습니다'); return; }
+      openConfirm({
+        title: '대화 가져오기',
+        message: '대화 ' + cleaned.length + '개를 가져올까요?\n같은 대화는 덮어씁니다.',
+        okLabel: '가져오기',
+        danger: false,
+        onOk: function () {
+          var map = new Map();
+          conversations.forEach(function (c) { map.set(c.id, c); });
+          cleaned.forEach(function (c) { map.set(c.id, c); });
+          conversations = Array.from(map.values());
+          sortConversations();
+          persistConversations();
+          renderSidebar();
+          updateDataInfo();
+          renderChat({ forceBottom: true });
+          updateComposerState();
+          toast('대화 ' + cleaned.length + '개를 가져왔습니다');
+        }
+      });
+    };
+    reader.onerror = function () { toast('파일을 읽지 못했습니다'); };
+    reader.readAsText(file);
+  }
+
+  /* ============================================================
+     연결 도움말 (지금 열린 주소에 맞는 OLLAMA_ORIGINS 안내)
+     ============================================================ */
+  function connectionErrorHelp() {
+    var proto = window.location.protocol;
+    var lines = [];
+    lines.push('• Ollama가 실행 중인지 확인하세요 (작업 표시줄 오른쪽 아래 라마 아이콘)');
+    lines.push('• 서버 주소: ' + (mcp.bridge ? '브리지 http://127.0.0.1:8765' : settings.baseUrl));
+    if (proto === 'file:') {
+      lines.push('• 이 파일을 file:// 로 열었다면 CORS가 막힐 수 있습니다. 같은 폴더의 start-local-ai.bat 을 실행해 127.0.0.1 주소로 여세요.');
+      lines.push('• 그래도 안 되면 PowerShell에서  setx OLLAMA_ORIGINS "*"  실행 후 Ollama를 다시 시작하세요.');
+    } else if (isLocalPage()) {
+      if (!mcp.bridge) lines.push('• PowerShell에서  setx OLLAMA_ORIGINS "' + window.location.origin + '"  실행 후 Ollama를 다시 시작하세요.');
+    } else {
+      lines.push('• PowerShell에서  setx OLLAMA_ORIGINS "' + window.location.origin + '"  실행 후 작업 표시줄에서 Ollama를 완전히 종료했다가 다시 실행하세요.');
+      lines.push('• Chrome이 "로컬 네트워크 액세스" 권한을 물으면 허용을 누르세요.');
+      lines.push('• start-local-ai.bat 을 받아 실행하면 127.0.0.1:8765 에서 MCP 브리지와 함께 바로 연결됩니다.');
+    }
+    return lines.join('\n');
+  }
+
+  function helpItems() {
+    var proto = window.location.protocol;
+    var items = [];
+    if (proto === 'file:') {
+      items.push('이 파일을 <code>file://</code> 로 바로 열었다면 브라우저가 Ollama(11434 포트) 요청을 막을 수 있습니다. 같은 폴더의 <code>start-local-ai.bat</code> 을 더블클릭해 <code>http://127.0.0.1:8765</code> 주소로 여세요.');
+      items.push('그래도 막히면 PowerShell에서 <code>setx OLLAMA_ORIGINS "*"</code> 를 실행하고, 작업 표시줄에서 Ollama를 완전히 종료한 뒤 다시 실행하세요.');
+    } else if (isLocalPage()) {
+      if (mcp.bridge) {
+        items.push('지금은 <b>MCP 브리지</b>(<code>http://127.0.0.1:8765</code>)가 이 화면과 Ollama를 같은 주소로 중계하고 있어 CORS 설정이 필요 없습니다.');
+      } else {
+        items.push('로컬 주소(<code>' + escapeHtml(window.location.origin) + '</code>)로 열려 있습니다. 연결이 안 되면 PowerShell에서 <code>setx OLLAMA_ORIGINS "' + escapeHtml(window.location.origin) + '"</code> 를 실행한 뒤 Ollama를 다시 시작하세요.');
+      }
+    } else {
+      var origin = escapeHtml(window.location.origin);
+      items.push('이 사이트(<code>' + origin + '</code>)에서 내 PC의 Ollama로 연결하려면, PowerShell에서 <code>setx OLLAMA_ORIGINS "' + origin + '"</code> 를 실행한 뒤 작업 표시줄에서 Ollama를 완전히 종료했다가 다시 실행하세요.');
+      items.push('Chrome이 처음 연결할 때 <b>로컬 네트워크 액세스</b> 권한을 물으면 <b>허용</b>을 누르세요. (주소창 왼쪽 사이트 정보에서 바꿀 수 있어요)');
+      items.push('가장 확실한 방법: <b>함께 받는 파일</b>을 모두 받아 <code>start-local-ai.bat</code> 을 실행하면 <code>http://127.0.0.1:8765</code> 에서 MCP 브리지와 함께 바로 연결됩니다.');
+    }
+    items.push('Ollama가 실행 중인지(작업 표시줄 오른쪽 아래 라마 아이콘)와 서버 주소가 <code>http://localhost:11434</code> 인지 확인하세요.');
+    items.push('모델이 없다면 PowerShell에서 <code>ollama pull qwen2.5:3b</code> 로 먼저 받으세요.');
+    return items;
+  }
+
+  function renderHelp() {
+    var ul = $('#helpList');
+    if (!ul) return;
+    ul.innerHTML = helpItems().map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+
+  /* ============================================================
+     Google 로그인 (Supabase Auth · 선택 기능)
+     - 대화는 로그인 여부와 상관없이 항상 이 브라우저(localStorage)에만 저장된다.
+     - config.js 의 supabaseUrl / supabaseAnonKey 가 비어 있으면 안내만 보여 준다.
+     ============================================================ */
+  var AUTH = { client: null, session: null, busy: false, libPromise: null, error: '' };
+
+  function authConfig() {
+    var c = window.LOCAL_AI_CHAT_CONFIG || {};
+    var url = String(c.supabaseUrl || '').trim().replace(/\/+$/, '');
+    var key = String(c.supabaseAnonKey || '').trim();
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || !key) return null;
+    return { url: url, key: key };
+  }
+
+  function loadSupabaseLib() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(window.supabase);
+    if (AUTH.libPromise) return AUTH.libPromise;
+    AUTH.libPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      s.onload = function () {
+        if (window.supabase && typeof window.supabase.createClient === 'function') resolve(window.supabase);
+        else reject(new Error('supabase-js를 불러오지 못했습니다'));
+      };
+      s.onerror = function () {
+        AUTH.libPromise = null;
+        reject(new Error('supabase-js CDN에 연결할 수 없습니다'));
+      };
+      document.head.appendChild(s);
+    });
+    return AUTH.libPromise;
+  }
+
+  function ensureAuthClient() {
+    if (AUTH.client) return Promise.resolve(AUTH.client);
+    var cfg = authConfig();
+    if (!cfg) return Promise.reject(new Error('Supabase 설정이 없습니다'));
+    return loadSupabaseLib().then(function (sb) {
+      if (!AUTH.client) {
+        AUTH.client = sb.createClient(cfg.url, cfg.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        AUTH.client.auth.onAuthStateChange(function (_evt, sess) { applySession(sess); });
+      }
+      return AUTH.client;
+    });
+  }
+
+  function applySession(session) {
+    AUTH.session = session || null;
+    // OAuth 리다이렉트로 돌아온 뒤 URL 끝의 #access_token=... 흔적을 지운다
+    if (AUTH.session && /(?:^|[#&])access_token=/.test(window.location.hash)) {
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    }
+    renderAuthUI();
+  }
+
+  function renderAuthUI() {
+    var btn = $('#googleSignInBtn');
+    var user = $('#authUser');
+    var note = $('#authNote');
+    if (!btn || !user || !note) return;
+    var sess = AUTH.session;
+    if (sess && sess.user) {
+      btn.hidden = true;
+      user.hidden = false;
+      var u = sess.user;
+      var meta = u.user_metadata || {};
+      var name = meta.full_name || meta.name || (u.email ? String(u.email).split('@')[0] : 'Google 사용자');
+      var avatar = meta.avatar_url || meta.picture || '';
+      $('#authName').textContent = name;
+      $('#authEmail').textContent = u.email || '';
+      var img = $('#authAvatar');
+      if (avatar) { img.src = avatar; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
+      note.textContent = '로그인됨 · 대화는 계속 이 브라우저에만 저장됩니다.';
+    } else {
+      btn.hidden = false;
+      user.hidden = true;
+      if (!authConfig()) note.textContent = '대화는 이 브라우저에만 저장됩니다. (Google 로그인은 아직 설정 전)';
+      else if (AUTH.error) note.textContent = '로그인 정보를 불러오지 못했어요: ' + AUTH.error;
+      else note.textContent = '대화는 이 브라우저에만 저장됩니다.';
+    }
+  }
+
+  function initAuth() {
+    renderAuthUI();
+    if (!authConfig() || window.location.protocol === 'file:') return;
+    ensureAuthClient().then(function (client) {
+      return client.auth.getSession();
+    }).then(function (res) {
+      var sess = res && res.data ? res.data.session : null;
+      if (sess) applySession(sess); else renderAuthUI();
+    }).catch(function (e) {
+      AUTH.error = (e && e.message) ? e.message : String(e);
+      renderAuthUI();
+    });
+  }
+
+  function handleGoogleSignIn() {
+    var setup = $('#authSetup');
+    var cfg = authConfig();
+    if (!cfg) {
+      if (setup) {
+        setup.innerHTML = '<b>Google 로그인은 아직 설정 전이에요</b><br>' +
+          '이 사이트에 Supabase 프로젝트 키(<code>supabaseUrl</code>, <code>supabaseAnonKey</code>)가 아직 연결되지 않았습니다.<br>' +
+          '로그인 없이도 대화는 이 브라우저에만 저장되며 모든 기능을 그대로 쓸 수 있어요.';
+        setup.hidden = !setup.hidden;
+      }
+      return;
+    }
+    if (setup) setup.hidden = true;
+    if (window.location.protocol === 'file:') {
+      toast('file:// 로 연 화면에서는 Google 로그인을 쓸 수 없어요. https 주소로 열어 주세요');
+      return;
+    }
+    if (AUTH.busy) return;
+    AUTH.busy = true;
+    AUTH.error = '';
+    ensureAuthClient().then(function (client) {
+      return client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } }
+      });
+    }).then(function (res) {
+      AUTH.busy = false;
+      if (res && res.error) throw res.error;
+      // 성공하면 브라우저가 Google 로그인 화면으로 이동한다.
+    }).catch(function (e) {
+      AUTH.busy = false;
+      AUTH.error = (e && e.message) ? e.message : String(e);
+      renderAuthUI();
+      toast('Google 로그인을 시작하지 못했어요: ' + AUTH.error);
+    });
+  }
+
+  function handleLogout() {
+    var done = function () {
+      applySession(null);
+      toast('로그아웃되었습니다');
+    };
+    if (!AUTH.client) { done(); return; }
+    AUTH.client.auth.signOut().then(done, done);
+  }
+
+  /* ============================================================
+     Toast
+     ============================================================ */
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  /* ============================================================
+     Event wiring
+     ============================================================ */
+  function bindEvents() {
+    $('#sidebarToggle').addEventListener('click', toggleSidebar);
+    $('#sbClose').addEventListener('click', closeMobileNav);
+    $('#backdrop').addEventListener('click', closeMobileNav);
+    $('#newChatBtn').addEventListener('click', newChat);
+    $('#settingsBtn').addEventListener('click', openSettings);
+    $('#googleSignInBtn').addEventListener('click', handleGoogleSignIn);
+    $('#authLogoutBtn').addEventListener('click', handleLogout);
+    $('#themeToggle').addEventListener('click', toggleTheme);
+    $('#clearChatBtn').addEventListener('click', clearCurrentChat);
+    $('#refreshModels').addEventListener('click', function () { checkConnection(true); });
+
+    // MCP panel
+    $('#mcpBtn').addEventListener('click', openMcpDrawer);
+    $('#mcpClose').addEventListener('click', closeMcpDrawer);
+    $('#mcpBackdrop').addEventListener('click', closeMcpDrawer);
+    $('#mcpRefresh').addEventListener('click', function () {
+      if (!mcp.bridge) {
+        detectBridge().then(function (ok) {
+          mcp.bridge = ok;
+          updateMcpBadge();
+          renderMcpPanel();
+          if (ok) refreshMcp({ connectEnabled: true });
+        });
+        return;
+      }
+      refreshMcp({ connectEnabled: true });
+    });
+    $('#mcpAutoRead').addEventListener('change', function () {
+      settings.mcpAutoApproveReadOnly = !!this.checked;
+      storeJSON(LS.settings, settings);
+      toast(settings.mcpAutoApproveReadOnly ? '읽기 전용 도구는 자동 승인합니다' : '모든 도구는 실행 전에 확인합니다');
+    });
+    $('#mcpServerList').addEventListener('change', function (e) {
+      var cb = e.target.closest('input[data-mcp-toggle]');
+      if (!cb) return;
+      toggleMcpServer(cb.getAttribute('data-mcp-toggle'), !!cb.checked);
+    });
+    $('#mcpServerList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mcp-connect]');
+      if (!b) return;
+      connectMcpServer(b.getAttribute('data-mcp-connect'), false);
+    });
+
+    $('#modelSelect').addEventListener('change', function () {
+      var v = $('#modelSelect').value;
+      if (!v) return;
+      settings.model = v;
+      storeJSON(LS.settings, settings);
+      updateWelcomeSub();
+      updateComposerState();
+      if (pendingAttachments.length) renderAttachStrip();
+    });
+
+    var input = $('#input');
+    input.addEventListener('input', function () {
+      autoGrowInput();
+      updateComposerState();
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (state.generating) return;
+        var v = input.value.trim();
+        if (v || pendingAttachments.length) sendMessage();
+      }
+    });
+
+    $('#sendBtn').addEventListener('click', function () {
+      if (state.generating) stopGeneration();
+      else sendMessage();
+    });
+
+    $('#chips').addEventListener('click', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      fillPrompt(chip.dataset.prompt || '');
+    });
+
+    $('#messages').addEventListener('click', onMessagesClick);
+
+    // ---- file attachments: attach button, strip, drag & drop, paste ----
+    $('#attachBtn').addEventListener('click', function () { $('#fileInput').click(); });
+    $('#fileInput').addEventListener('change', function () {
+      addFiles(this.files);
+      this.value = '';
+    });
+    $('#attachStrip').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-att-remove]');
+      if (!b) return;
+      pendingAttachments = pendingAttachments.filter(function (a) { return a.id !== b.getAttribute('data-att-remove'); });
+      renderAttachStrip();
+      updateComposerState();
+    });
+
+    function hasDraggedFiles(e) {
+      var dt = e.dataTransfer;
+      if (!dt) return false;
+      var types = dt.types;
+      if (types) { for (var t = 0; t < types.length; t++) if (types[t] === 'Files') return true; }
+      return !!(dt.files && dt.files.length);
+    }
+    function showDropOverlay(on) {
+      var ov = $('#dropOverlay');
+      if (ov) ov.classList.toggle('show', !!on);
+    }
+    var dragDepth = 0;
+    var dropZone = $('.main');
+    if (dropZone) {
+      dropZone.addEventListener('dragenter', function (e) {
+        if (!hasDraggedFiles(e)) return;
+        e.preventDefault();
+        dragDepth++;
+        showDropOverlay(true);
+      });
+      dropZone.addEventListener('dragover', function (e) {
+        if (!hasDraggedFiles(e)) return;
+        e.preventDefault();
+        try { e.dataTransfer.dropEffect = 'copy'; } catch (er) {}
+      });
+      dropZone.addEventListener('dragleave', function (e) {
+        if (!hasDraggedFiles(e)) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) showDropOverlay(false);
+      });
+      dropZone.addEventListener('drop', function (e) {
+        if (!hasDraggedFiles(e)) return;
+        e.preventDefault();
+        dragDepth = 0;
+        showDropOverlay(false);
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+      });
+    }
+    document.addEventListener('paste', function (e) {
+      var cd = e.clipboardData;
+      if (!cd) return;
+      var files = [];
+      if (cd.items && cd.items.length) {
+        for (var i = 0; i < cd.items.length; i++) {
+          var it = cd.items[i];
+          if (it && it.kind === 'file') {
+            var f = it.getAsFile();
+            if (f) files.push(f);
+          }
+        }
+      }
+      if (!files.length && cd.files && cd.files.length) files = Array.prototype.slice.call(cd.files);
+      if (!files.length) return;
+      e.preventDefault();
+      addFiles(files);
+    });
+
+    var scroller = $('#chatScroll');
+    scroller.addEventListener('scroll', function () {
+      if (!smoothJump) stick = isNearBottom();
+      updateScrollDownBtn();
+    }, { passive: true });
+    $('#scrollDownBtn').addEventListener('click', function () {
+      stick = true;
+      smoothJump = true;
+      var s = scrollEl();
+      try { s.scrollTo({ top: s.scrollHeight, behavior: 'smooth' }); }
+      catch (e) { s.scrollTop = s.scrollHeight; }
+      updateScrollDownBtn();
+      clearTimeout(smoothJumpTimer);
+      smoothJumpTimer = setTimeout(function () { smoothJump = false; }, 650);
+    });
+
+    // sidebar conversation list
+    var convList = $('#convList');
+    convList.addEventListener('click', function (e) {
+      var item = e.target.closest('.conv-item');
+      if (!item) return;
+      var id = item.dataset.id;
+      if (e.target.closest('.act-del')) { deleteConversation(id); return; }
+      if (e.target.closest('.act-rename')) {
+        var conv = findConv(id);
+        if (conv) startRename(item, conv);
+        return;
+      }
+      if (item.classList.contains('renaming')) return;
+      selectConversation(id);
+    });
+    convList.addEventListener('keydown', function (e) {
+      if (e.target !== e.currentTarget) {
+        if (e.target.classList.contains('conv-item') && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          selectConversation(e.target.dataset.id);
+        }
+      }
+    });
+
+    // settings modal
+    var settingsModal = $('#settingsModal');
+    $('#settingsClose').addEventListener('click', function () { closeModal(settingsModal); });
+    $('#settingsCancel').addEventListener('click', function () { closeModal(settingsModal); });
+    $('#settingsSave').addEventListener('click', saveSettings);
+    settingsModal.addEventListener('mousedown', function (e) {
+      if (e.target === settingsModal) closeModal(settingsModal);
+    });
+    $('#presetRow').addEventListener('click', function (e) {
+      var b = e.target.closest('.preset-chip');
+      if (!b) return;
+      var p = null;
+      for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === b.dataset.preset) p = PRESETS[i];
+      if (!p) return;
+      $('#setPrompt').value = p.text;
+      updatePresetChips(p.text);
+    });
+    $('#setPrompt').addEventListener('input', function () {
+      updatePresetChips($('#setPrompt').value);
+    });
+    $('#setTemp').addEventListener('input', function () {
+      updateTempUI($('#setTemp').value);
+    });
+    $('#resetUrl').addEventListener('click', function () {
+      $('#setUrl').value = DEFAULT_BASE;
+      $('#setUrl').focus();
+    });
+    $('#exportBtn').addEventListener('click', exportChats);
+    $('#importBtn').addEventListener('click', function () { $('#importFile').click(); });
+    $('#importFile').addEventListener('change', function () {
+      var f = $('#importFile').files && $('#importFile').files[0];
+      handleImportFile(f);
+      $('#importFile').value = '';
+    });
+
+    // confirm modal
+    var confirmModal = $('#confirmModal');
+    $('#confirmOk').addEventListener('click', function () {
+      var fn = confirmAction;
+      closeConfirm();
+      if (fn) fn();
+    });
+    $('#confirmCancel').addEventListener('click', closeConfirm);
+    $('#confirmX').addEventListener('click', closeConfirm);
+    confirmModal.addEventListener('mousedown', function (e) {
+      if (e.target === confirmModal) closeConfirm();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (isOpen(confirmModal)) { e.preventDefault(); closeConfirm(); return; }
+      if (isOpen(settingsModal)) { e.preventDefault(); closeModal(settingsModal); return; }
+      if (mcp.drawerOpen) { e.preventDefault(); closeMcpDrawer(); }
+    });
+
+    window.addEventListener('resize', applySidebarState);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && !state.generating) checkConnection(false);
+    });
+  }
+
+  /* ============================================================
+     Init
+     ============================================================ */
+  function init() {
+    applyTheme();
+    applySidebarState();
+
+    if (ui.lastActiveId && findConv(ui.lastActiveId)) state.activeId = ui.lastActiveId;
+
+    bindEvents();
+    renderSidebar();
+    renderChat({ forceBottom: true });
+    updateModelSelect();
+    autoGrowInput();
+    updateComposerState();
+    updateHint();
+    updateWelcomeSub();
+    updateMcpBadge();
+    renderMcpPanel();
+    renderHelp();
+    initAuth();
+
+    detectBridge().then(function (ok) {
+      mcp.bridge = ok;
+      var desc = $('#setUrlDesc');
+      if (desc && ok) {
+        desc.innerHTML = '지금은 MCP 브리지(<code>http://127.0.0.1:8765</code>)가 Ollama로 중계 중이라 이 주소는 사용되지 않습니다. 브리지 없이 열었을 때만 적용됩니다.';
+      }
+      updateMcpBadge();
+      renderMcpPanel();
+      renderHelp();
+      checkConnection(false);
+      if (ok) refreshMcp({ connectEnabled: true });
+    });
+    setInterval(function () {
+      if (!document.hidden && !state.generating) checkConnection(false);
+    }, 20000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
