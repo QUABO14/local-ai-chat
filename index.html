@@ -4450,7 +4450,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     var url = String(c.supabaseUrl || '').trim().replace(/\/+$/, '');
     var key = String(c.supabaseAnonKey || '').trim();
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || !key) return null;
-    return { url: url, key: key };
+    return { url: url, key: key, googleReady: c.googleLoginReady === true };
   }
 
   function loadSupabaseLib() {
@@ -4519,7 +4519,9 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     } else {
       btn.hidden = false;
       user.hidden = true;
-      if (!authConfig()) note.textContent = '대화는 이 브라우저에만 저장됩니다. (Google 로그인은 아직 설정 전)';
+      var cfgNow = authConfig();
+      if (!cfgNow) note.textContent = '대화는 이 브라우저에만 저장됩니다. (Google 로그인은 아직 설정 전)';
+      else if (!cfgNow.googleReady) note.textContent = '대화는 이 브라우저에만 저장됩니다. (Google 로그인 준비 중)';
       else if (AUTH.error) note.textContent = '로그인 정보를 불러오지 못했어요: ' + AUTH.error;
       else note.textContent = '대화는 이 브라우저에만 저장됩니다.';
     }
@@ -4527,7 +4529,8 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
 
   function initAuth() {
     renderAuthUI();
-    if (!authConfig() || window.location.protocol === 'file:') return;
+    var cfg0 = authConfig();
+    if (!cfg0 || !cfg0.googleReady || window.location.protocol === 'file:') return;
     ensureAuthClient().then(function (client) {
       return client.auth.getSession();
     }).then(function (res) {
@@ -4546,6 +4549,17 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
       if (setup) {
         setup.innerHTML = '<b>Google 로그인은 아직 설정 전이에요</b><br>' +
           '이 사이트에 Supabase 프로젝트 키(<code>supabaseUrl</code>, <code>supabaseAnonKey</code>)가 아직 연결되지 않았습니다.<br>' +
+          '로그인 없이도 대화는 이 브라우저에만 저장되며 모든 기능을 그대로 쓸 수 있어요.';
+        setup.hidden = !setup.hidden;
+      }
+      return;
+    }
+    if (!cfg.googleReady) {
+      if (setup) {
+        setup.innerHTML = '<b>Google 로그인은 준비 중이에요</b><br>' +
+          'Supabase 프로젝트는 연결됐지만, <b>Google OAuth Client ID·Secret</b> 이 아직 등록되지 않았어요.<br>' +
+          'Google Cloud Console 에서 OAuth 클라이언트를 만들어 Supabase → Authentication → Providers → Google 에 넣고, ' +
+          '<code>config.js</code> 의 <code>googleLoginReady: true</code> 로 바꾸면 바로 켜집니다.<br>' +
           '로그인 없이도 대화는 이 브라우저에만 저장되며 모든 기능을 그대로 쓸 수 있어요.';
         setup.hidden = !setup.hidden;
       }

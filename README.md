@@ -61,24 +61,30 @@
 사이드바 아래 **Google로 로그인** 버튼 — Supabase Auth(무료)를 사용합니다. 로그인은 선택이며,
 **대화는 로그인 여부와 상관없이 항상 이 브라우저에만 저장**됩니다. (게스트 모드 그대로 사용 가능)
 
-켜는 방법: `config.js` 의 두 값만 채우면 됩니다.
+켜는 방법: `config.js` 의 값만 채우면 됩니다.
 
 ```js
 window.LOCAL_AI_CHAT_CONFIG = {
   supabaseUrl: 'https://<프로젝트-ref>.supabase.co',
-  supabaseAnonKey: '<anon publishable key>'
+  supabaseAnonKey: '<anon publishable key>',
+  googleLoginReady: true   // Google OAuth 클라이언트를 Supabase에 넣은 뒤 true 로
 };
 ```
 
 1. Supabase 무료 프로젝트를 만듭니다. (Free 플랜: 활성 프로젝트 2개까지)
-2. **Project Settings → API** 에서 `Project URL` 과 `anon public` 키를 `config.js` 에 넣습니다.
-3. **Authentication → Providers → Google** 을 켜고, Google Cloud Console 에서 만든 OAuth 2.0 클라이언트의
-   Client ID / Client Secret 을 넣습니다.
+2. **Project Settings → API Keys** 에서 `Project URL` 과 `publishable` 키를 `config.js` 에 넣습니다.
+3. **Authentication → Sign In / Providers → Google** 을 켜고, Google Cloud Console 에서 만든 OAuth 2.0 클라이언트의
+   Client IDs / Client Secret 을 넣습니다.
    - Google Cloud Console → **승인된 리디렉션 URI** 에 `https://<프로젝트-ref>.supabase.co/auth/v1/callback` 추가
-4. **Authentication → URL Configuration → Redirect URLs** 에 사이트 주소(예: `https://local-ai-chat.vercel.app`)를 추가합니다.
-5. 값을 바꾼 뒤 Vercel에 다시 배포(push)하면 버튼이 바로 동작합니다.
+4. **Authentication → URL Configuration → Redirect URLs** 에 사이트 주소(예: `https://local-ai-chat-quabo14s-projects.vercel.app`)를 추가합니다.
+5. `googleLoginReady: true` 로 바꿔 push 하면 Vercel 자동 재배포 후 버튼이 바로 동작합니다.
 
-값이 비어 있으면 버튼은 "아직 설정 전" 안내만 조용히 보여 주고, 오류를 내지 않습니다.
+값이 비어 있거나 `googleLoginReady` 가 `false` 이면 버튼은 "설정 전 / 준비 중" 안내만 조용히 보여 주고,
+오류를 내지 않습니다. (현재 공개 사이트 상태: Supabase 프로젝트 `local-ai-chat` 연결됨, Google OAuth 클라이언트 등록 대기 — `googleLoginReady: false`)
+
+- 현재 Supabase 프로젝트 URL: `https://cthdopxxgygcyhubmkjj.supabase.co`
+- Google OAuth Callback URL: `https://cthdopxxgygcyhubmkjj.supabase.co/auth/v1/callback`
+
 
 ## 배포 (Vercel)
 
