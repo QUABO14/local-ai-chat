@@ -2,7 +2,9 @@
   "_readme": [
     "로컬 AI 채팅 MCP 브리지 설정 파일 (mcp-config.example.json)",
     "start-local-ai.bat 을 처음 실행하면 이 파일이 mcp-config.json 으로 자동 복사됩니다.",
-    "비밀 키(토큰)는 이 파일에 직접 적지 말고 Windows 환경변수로 설정한 뒤 ${변수이름} 으로 참조하세요.",
+    "가장 쉬운 방법: 채팅 화면 오른쪽 위 [MCP] → [+ MCP 추가] 버튼에서 프리셋을 고르거나 JSON 을 붙여넣으세요.",
+    "화면에서 입력한 API 키/토큰은 이 파일이 아니라 같은 폴더의 mcp-config.local.json 에만 저장되고 이 파일에는 ${변수이름} 참조만 남습니다.",
+    "직접 편집할 때도 비밀 키(토큰)는 이 파일에 직접 적지 말고 Windows 환경변수로 설정한 뒤 ${변수이름} 로 참조하세요.",
     "예) PowerShell: setx GITHUB_PERSONAL_ACCESS_TOKEN \"ghp_...\"  → 새 창부터 적용",
     "모든 서버는 기본 enabled:false (꺼짐) 상태입니다. 채팅 화면 오른쪽 위 MCP 버튼에서 켜고 끌 수 있습니다.",
     "qwen2.5:3b 처럼 작은 모델은 한 번에 1~2개 서버만 켜는 것이 도구 선택 정확도에 좋습니다.",
@@ -52,22 +54,22 @@
       "enabled": false
     },
     "tripo": {
-      "name": "Tripo (직접 입력)",
-      "description": "Tripo 3D 생성 MCP — 공식/커뮤니티 MCP 주소를 직접 넣어 활성화하세요.",
-      "note": "자리표시자(placeholder)입니다. Tripo 공식 문서나 사용 중인 커뮤니티 MCP 의 원격 URL 을 url 에 넣고, headers 에 \"Authorization\": \"Bearer ${TRIPO_API_KEY}\" 를 추가한 뒤 enabled 를 true 로 바꾸세요. 또는 stdio 방식이면 command/args 를 넣으세요 (env: {\"TRIPO_API_KEY\": \"${TRIPO_API_KEY}\"}). PowerShell: setx TRIPO_API_KEY \"...\" . 3D 생성은 크레딧을 소모하니 승인 카드에서 실행 전 꼭 확인하세요.",
+      "name": "Tripo 3D",
+      "description": "Tripo Studio 공식 MCP — 3D 모델 생성·편집. (원격 MCP)",
+      "note": "공식 Tripo Studio MCP 주소(https://msapi.tripo3d.ai/mcp)입니다. 공식 서버는 OAuth 로그인 방식이라 이 브리지(정적 헤더)에서는 API 키를 Bearer 로 넣어야 연결됩니다. 채팅 화면의 [+ MCP 추가] → Tripo 3D 프리셋에서 키를 입력하면 mcp-config.local.json 에만 저장됩니다. 3D 생성은 크레딧을 소모하니 실행 전 승인 카드를 확인하세요.",
       "transport": "http",
-      "url": "https://YOUR-TRIPO-MCP-ENDPOINT.example/mcp",
+      "url": "https://msapi.tripo3d.ai/mcp",
       "headers": {
         "Authorization": "Bearer ${TRIPO_API_KEY}"
       },
       "enabled": false
     },
     "higgsfield": {
-      "name": "Higgsfield (직접 입력)",
-      "description": "Higgsfield 영상·이미지 생성 MCP — 공식 MCP 주소를 직접 넣어 활성화하세요.",
-      "note": "자리표시자(placeholder)입니다. Higgsfield 공식 문서의 MCP URL(또는 로컬 명령)을 url/command 에 넣고 \"Authorization\": \"Bearer ${HIGGSFIELD_API_KEY}\" 헤더를 추가한 뒤 enabled 를 true 로 바꾸세요. PowerShell: setx HIGGSFIELD_API_KEY \"...\" . 영상 생성은 유료 크레딧을 소모하니 승인 카드에서 실행 전 꼭 확인하세요.",
+      "name": "Higgsfield",
+      "description": "Higgsfield 공식 MCP — 이미지·영상 생성. (원격 MCP)",
+      "note": "공식 Higgsfield MCP 주소(https://mcp.higgsfield.ai/mcp)입니다. 공식 서버는 OAuth 로그인 방식이라 이 브리지(정적 헤더)에서는 API 키를 Bearer 로 넣어야 연결됩니다. 채팅 화면의 [+ MCP 추가] → Higgsfield 프리셋에서 키를 입력하세요. 영상·이미지 생성은 유료 크레딧을 소모할 수 있습니다.",
       "transport": "http",
-      "url": "https://YOUR-HIGGSFIELD-MCP-ENDPOINT.example/mcp",
+      "url": "https://mcp.higgsfield.ai/mcp",
       "headers": {
         "Authorization": "Bearer ${HIGGSFIELD_API_KEY}"
       },

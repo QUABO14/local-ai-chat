@@ -35,7 +35,26 @@
 | `mcp-config.example.json` | MCP 서버 설정 예시 (bat이 `mcp-config.json` 으로 자동 복사) |
 | `start-local-ai.bat` | `http://127.0.0.1:8765` 로 화면을 열고 브리지를 켭니다 |
 
-브리지는 `127.0.0.1` 에만 열리고, 비밀 값은 `mcp-config.json` 이 아니라 환경변수(`${VAR}`)로 참조합니다.
+브리지는 `127.0.0.1` 에만 열리고, 비밀 값은 `mcp-config.json` 이 아니라 환경변수(`${VAR}`)나
+같은 폴더의 `mcp-config.local.json` 으로만 참조됩니다.
+
+### MCP 서버 추가 — Codex / Claude 처럼 간단하게
+
+브리지로 연 화면(`http://127.0.0.1:8765`)의 **MCP 도구** 패널 → **`+ MCP 추가`** 버튼:
+
+- **원클릭 프리셋 6종** — `Roblox Studio` · `GitHub` · `ForgeGUI` · `Tripo 3D` · `Higgsfield` · `파일 시스템`.
+  프리셋을 누르면 주소/명령이 자동으로 채워지고, 사용자는 **API 키만 붙여넣고 [저장하고 추가]** 하면 끝입니다.
+  (Roblox Studio 는 키가 필요 없어 바로 추가됩니다.)
+- **직접 추가** — 원하는 HTTP URL(+인증 헤더/키) 또는 로컬 stdio 명령어·인자·환경변수.
+- **JSON 붙여넣기** — Claude Desktop · Cursor · Codex 에서 쓰던 `mcpServers` JSON 묶음을 그대로 붙여넣으면 한 번에 가져옵니다.
+- 목록의 각 서버에 붙은 휴지통 버튼으로 삭제하면 그 서버의 저장된 키도 함께 지워집니다.
+
+저장 API: `POST /mcp/servers/save`, `POST /mcp/servers/delete` (로컬 브리지 전용, `127.0.0.1` + 같은 출처만 허용).
+
+**비밀값 처리** — 화면에서 입력한 API 키/토큰은 `mcp-config.json` 이 아니라 같은 폴더의
+`mcp-config.local.json`(로컬 파일, POSIX 600)에만 저장되고 설정에는 `${VAR}` 참조만 남습니다.
+`GET /mcp/servers` 응답에도 값은 절대 나오지 않습니다(변수 이름과 `hasSecrets` 여부만).
+이 파일들은 `.gitignore` 에 있어 공개 저장소·Vercel 사이트로 나가지 않습니다.
 
 ## Google 로그인 (선택)
 

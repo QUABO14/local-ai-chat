@@ -88,11 +88,19 @@ class MCPError(Exception):
 # 환경변수 치환 (${VAR_NAME})
 # ======================================================================
 ENV_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+LOCAL_CONFIG_COMMENT = (
+    "로컬 전용 비밀값 파일입니다 (mcp-config.local.json). "
+    "화면에서 입력한 API 키/토큰이 여기에만 저장되며, mcp-config.json 의 ${VAR} 로 참조됩니다. "
+    "절대 공유·커밋·업로드하지 마세요."
+)
 
 
-def expand_env_string(text: str, missing: set) -> str:
+def expand_env_string(text: str, missing: set, extra: dict = None) -> str:
     def repl(m):
         name = m.group(1)
+        # 화면에서 저장한 로컬 비밀값(mcp-config.local.json)을 먼저, 그 다음 OS 환경변수
+        if extra is not None and name in extra:
+            return str(extra[name])
         val = os.environ.get(name)
         if val is None:
             missing.add(name)
@@ -102,13 +110,13 @@ def expand_env_string(text: str, missing: set) -> str:
     return ENV_PATTERN.sub(repl, text)
 
 
-def expand_env_any(value, missing: set):
+def expand_env_any(value, missing: set, extra: dict = None):
     if isinstance(value, str):
-        return expand_env_string(value, missing)
+        return expand_env_string(value, missing, extra)
     if isinstance(value, list):
-        return [expand_env_any(v, missing) for v in value]
+        return [expand_env_any(v, missing, extra) for v in value]
     if isinstance(value, dict):
-        return {str(k): expand_env_any(v, missing) for k, v in value.items()}
+        return {str(k): expand_env_any(v, missing, extra) for k, v in value.items()}
     return value
 
 
@@ -758,9 +766,10 @@ def flatten_tool_result(result) -> str:
 # 서버 런타임/매니저
 # ======================================================================
 class ServerRuntime:
-    def __init__(self, sid: str, raw: dict):
+    def __init__(self, sid: str, raw: dict, local_env: dict = None):
         self.id = sid
         self.raw = dict(raw or {})
+        self.local_env = {str(k): str(v) for k, v in (local_env or {}).items()}
         self.name = str(self.raw.get("name") or sid)
         self.description = str(self.raw.get("description") or "")
         self.note = str(self.raw.get("note") or "")
@@ -789,14 +798,14 @@ class ServerRuntime:
         missing = set()
         out = {}
         if self.transport == "stdio":
-            out["command"] = expand_env_string(str(self.raw.get("command") or ""), missing)
-            out["args"] = expand_env_any(list(self.raw.get("args") or []), missing)
-            env = expand_env_any(dict(self.raw.get("env") or {}), missing)
+            out["command"] = expand_env_string(str(self.raw.get("command") or ""), missing, self.local_env)
+            out["args"] = expand_env_any(list(self.raw.get("args") or []), missing, self.local_env)
+            env = expand_env_any(dict(self.raw.get("env") or {}), missing, self.local_env)
             out["env"] = {str(k): str(v) for k, v in env.items()}
             out["cwd"] = self.raw.get("cwd") or None
         else:
-            out["url"] = expand_env_string(str(self.raw.get("url") or ""), missing)
-            headers = expand_env_any(dict(self.raw.get("headers") or {}), missing)
+            out["url"] = expand_env_string(str(self.raw.get("url") or ""), missing, self.local_env)
+            headers = expand_env_any(dict(self.raw.get("headers") or {}), missing, self.local_env)
             out["headers"] = {str(k): str(v) for k, v in headers.items()}
         out["missing"] = sorted(missing)
         return out
@@ -821,6 +830,8 @@ class ServerRuntime:
             "status": self.status,
             "error": self.error,
             "missingEnv": self.missing_env,
+            "hasSecrets": bool(self.local_env),
+            "secretVars": sorted(self.local_env.keys()),
             "toolCount": len(tools),
             "tools": tools,
             "connectedAt": self.connected_at,
@@ -832,9 +843,12 @@ class MCPManager:
         self.config_path = os.path.abspath(config_path)
         root, _ext = os.path.splitext(self.config_path)
         self.state_path = root + ".state.json"
+        # 화면에서 입력한 비밀값(API 키/토큰)은 이 로컬 파일에만 저장한다 (mcp-config.json 에는 ${VAR} 참조만)
+        self.local_path = root + ".local.json"
         self.lock = threading.RLock()
         self.servers = {}
         self.order = []
+        self.local_envs = {}
         self.load_error = None
         self.ollama_url = DEFAULT_OLLAMA
         self.connect_timeout = 30.0
@@ -844,6 +858,44 @@ class MCPManager:
         self.reload()
 
     # ---- config / state ----
+    def _read_local(self):
+        """mcp-config.local.json (서버별 로컬 비밀값) 을 읽는다."""
+        try:
+            if os.path.isfile(self.local_path):
+                with open(self.local_path, "r", encoding="utf-8-sig") as f:
+                    lc = json.load(f)
+                if isinstance(lc, dict) and isinstance(lc.get("servers"), dict):
+                    out = {}
+                    for sid, ent in lc["servers"].items():
+                        if isinstance(ent, dict) and isinstance(ent.get("env"), dict):
+                            out[str(sid)] = {str(k): str(v) for k, v in ent["env"].items() if isinstance(v, str)}
+                    return out
+        except Exception:
+            pass
+        return {}
+
+    def _write_local(self, envs_by_sid: dict):
+        payload = {"_comment": LOCAL_CONFIG_COMMENT, "servers": {}}
+        for sid, env in envs_by_sid.items():
+            if env:
+                payload["servers"][str(sid)] = {"env": {str(k): str(v) for k, v in env.items()}}
+        if not payload["servers"]:
+            # 남은 비밀값이 없으면 파일을 지운다
+            try:
+                if os.path.isfile(self.local_path):
+                    os.remove(self.local_path)
+            except Exception as e:
+                log(f"로컬 비밀값 파일 삭제 실패: {e}")
+            return
+        tmp = self.local_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        try:
+            os.chmod(tmp, 0o600)
+        except Exception:
+            pass
+        os.replace(tmp, self.local_path)
+
     def reload(self):
         with self.lock:
             self.servers = {}
@@ -892,10 +944,11 @@ class MCPManager:
             if not isinstance(servers, dict):
                 self.load_error = "mcp-config.json 에 servers 객체가 없습니다."
                 return
+            self.local_envs = self._read_local()
             for sid, raw in servers.items():
                 if not isinstance(raw, dict):
                     continue
-                rt = ServerRuntime(str(sid), raw)
+                rt = ServerRuntime(str(sid), raw, self.local_envs.get(str(sid)))
                 if str(sid) in state:
                     rt.enabled = bool(state[str(sid)])
                     rt.status = "disconnected" if rt.enabled else "disabled"
@@ -926,6 +979,220 @@ class MCPManager:
                     self.reload()
         except Exception:
             pass
+
+    # ---- 서버 추가/저장/삭제 (화면의 MCP 추가 모달에서 호출) ----
+    def save_server(self, payload: dict):
+        """서버 하나를 mcp-config.json 에 저장한다.
+
+        - 리터럴 비밀값(헤더·env)은 mcp-config.local.json 에만 쓰고 설정에는 ${VAR} 참조를 남긴다.
+        - 응답에는 비밀값을 절대 되돌려 주지 않는다 (summary 의 secretVars 이름 목록만).
+        """
+        if not isinstance(payload, dict):
+            return {"ok": False, "error": "요청 형식이 올바르지 않습니다."}
+        name = str(payload.get("name") or "").strip()[:80]
+        sid_in = str(payload.get("id") or "").strip().lower()
+        sid = re.sub(r"[^a-z0-9_-]+", "_", sid_in).strip("_-")[:40]
+        if not sid:
+            base = re.sub(r"[^a-z0-9]+", "_", (name or payload.get("command") or "").lower()).strip("_")[:28]
+            if payload.get("url"):
+                try:
+                    host = urllib.parse.urlparse(str(payload.get("url"))).hostname or ""
+                    cand = re.sub(r"[^a-z0-9]+", "_", host.lower()).strip("_")[:28]
+                    if cand:
+                        base = cand
+                except Exception:
+                    pass
+            base = base or "mcp_server"
+            sid = base
+            n = 2
+            with self.lock:
+                existing = set(self.servers.keys()) | set(self._read_local().keys())
+            while sid in existing and n <= 60:
+                sid = (base[:34] + "_" + str(n))[:40]
+                n += 1
+
+        transport = str(payload.get("transport") or "").strip().lower()
+        if transport not in ("http", "stdio"):
+            transport = "http" if payload.get("url") else ("stdio" if payload.get("command") else "")
+        if transport not in ("http", "stdio"):
+            return {"ok": False, "error": "HTTP 주소(url) 또는 로컬 명령(command) 중 하나가 필요합니다."}
+
+        try:
+            with open(self.config_path, "r", encoding="utf-8-sig") as f:
+                cfg = json.load(f)
+            if not isinstance(cfg, dict):
+                cfg = {}
+        except Exception:
+            cfg = {}
+        servers = cfg.get("servers") if isinstance(cfg.get("servers"), dict) else {}
+
+        envs_by_sid = self._read_local()
+        local_env = dict(envs_by_sid.get(sid) or {})
+        prev = servers.get(sid) if isinstance(servers.get(sid), dict) else {}
+
+        entry = {
+            "name": name or str(prev.get("name") or sid),
+            "description": str(payload.get("description") or "")[:400],
+            "note": str(payload.get("note") or "")[:800],
+            "transport": transport,
+            "enabled": bool(payload.get("enabled", True)),
+        }
+
+        if transport == "http":
+            url = str(payload.get("url") or "").strip()
+            if not url:
+                return {"ok": False, "error": "HTTP 서버는 URL 이 필요합니다."}
+            p = urllib.parse.urlparse(url)
+            if p.scheme not in ("http", "https") or not p.netloc:
+                return {"ok": False, "error": "URL 형식이 올바르지 않습니다: " + url}
+            if any(ch.isspace() for ch in url):
+                return {"ok": False, "error": "URL 에 공백이 있습니다."}
+            headers_out = {}
+            # HTTP 서버에서 헤더가 ${VAR} 로 참조하는 비밀값을 폼의 env 로 함께 넘겨받을 수 있다
+            env_in_http = payload.get("env") if isinstance(payload.get("env"), dict) else {}
+            for k, v in env_in_http.items():
+                key = str(k).strip()
+                if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", key):
+                    continue
+                sval = str(v)
+                if not sval or "${" in sval:
+                    continue
+                local_env[key] = sval[:8000]
+            headers_in = payload.get("headers") if isinstance(payload.get("headers"), dict) else {}
+            for k, v in headers_in.items():
+                hname = str(k).strip()[:80]
+                if not hname or not re.match(r"^[A-Za-z0-9!#$%&'*+.^_`|~-]+$", hname):
+                    continue
+                sval = str(v).strip()
+                if not sval:
+                    continue
+                if "${" in sval:
+                    headers_out[hname] = sval[:2000]
+                    continue
+                # 리터럴 비밀값 → 로컬 파일에 저장하고 ${VAR} 참조로 바꾼다
+                prefix = ""
+                secret = sval
+                m = re.match(r"^(bearer|token|basic)\s+(.+)$", sval, re.I)
+                if m:
+                    prefix = m.group(1) + " "
+                    secret = m.group(2).strip()
+                var = "MCP_%s_%s" % (sid.upper().replace("-", "_"), re.sub(r"[^A-Za-z0-9]+", "_", hname).strip("_").upper())
+                var = re.sub(r"_+", "_", var)[:60]
+                local_env[var] = secret
+                headers_out[hname] = (prefix + "${" + var + "}").strip()
+            entry["url"] = url
+            entry["headers"] = headers_out
+        else:
+            command = str(payload.get("command") or "").strip()[:400]
+            if not command:
+                return {"ok": False, "error": "stdio 서버는 command 가 필요합니다."}
+            args_in = payload.get("args")
+            if isinstance(args_in, str):
+                args_list = [ln.strip() for ln in args_in.splitlines() if ln.strip()]
+            elif isinstance(args_in, list):
+                args_list = [str(a) for a in args_in if str(a).strip() != ""]
+            else:
+                args_list = []
+            env_out = {}
+            env_in = payload.get("env") if isinstance(payload.get("env"), dict) else {}
+            for k, v in env_in.items():
+                key = str(k).strip()
+                if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", key):
+                    continue
+                sval = str(v)
+                if not sval:
+                    continue
+                if "${" in sval:
+                    env_out[key] = sval[:4000]
+                    continue
+                local_env[key] = sval[:8000]
+                env_out[key] = "${" + key + "}"
+            entry["command"] = command
+            entry["args"] = args_list[:60]
+            entry["env"] = env_out
+            if payload.get("cwd"):
+                entry["cwd"] = str(payload.get("cwd"))[:400]
+
+        servers[sid] = entry
+        cfg["servers"] = servers
+
+        with self.lock:
+            for old in list(self.servers.values()):
+                if old.id == sid:
+                    try:
+                        self.disconnect_all()
+                    except Exception:
+                        pass
+            try:
+                tmp = self.config_path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(cfg, f, ensure_ascii=False, indent=2)
+                os.replace(tmp, self.config_path)
+            except Exception as e:
+                return {"ok": False, "error": f"mcp-config.json 저장 실패: {e}"}
+
+            if local_env:
+                envs_by_sid[sid] = local_env
+            else:
+                envs_by_sid.pop(sid, None)
+            try:
+                self._write_local(envs_by_sid)
+            except Exception as e:
+                log(f"로컬 비밀값 저장 실패: {e}")
+
+            self.disconnect_all()
+            self.reload()
+            rt = self.servers.get(sid)
+            if rt is not None:
+                with rt.lock:
+                    rt.enabled = bool(entry["enabled"])
+                    rt.status = "disconnected" if rt.enabled else "disabled"
+                    rt.error = None
+                    try:
+                        rt.missing_env = rt.spec()["missing"]
+                    except Exception:
+                        rt.missing_env = []
+            self.save_state()
+            summary = rt.summary() if rt is not None else None
+        return {"ok": True, "id": sid, "created": sid != sid_in, "server": summary}
+
+    def delete_server(self, sid: str):
+        sid = str(sid or "").strip()
+        if not sid:
+            return {"ok": False, "error": "삭제할 서버 id 가 필요합니다."}
+        with self.lock:
+            try:
+                with open(self.config_path, "r", encoding="utf-8-sig") as f:
+                    cfg = json.load(f)
+            except Exception as e:
+                return {"ok": False, "error": f"mcp-config.json 을 읽지 못했습니다: {e}"}
+            servers = cfg.get("servers") if isinstance(cfg.get("servers"), dict) else {}
+            if sid not in servers:
+                return {"ok": False, "error": "설정에 없는 서버입니다: " + sid}
+            s = self.servers.get(sid)
+            if s is not None:
+                with s.lock:
+                    self._disconnect_locked(s)
+            del servers[sid]
+            cfg["servers"] = servers
+            try:
+                tmp = self.config_path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(cfg, f, ensure_ascii=False, indent=2)
+                os.replace(tmp, self.config_path)
+            except Exception as e:
+                return {"ok": False, "error": f"mcp-config.json 저장 실패: {e}"}
+            envs_by_sid = self._read_local()
+            if sid in envs_by_sid:
+                envs_by_sid.pop(sid, None)
+                try:
+                    self._write_local(envs_by_sid)
+                except Exception as e:
+                    log(f"로컬 비밀값 삭제 실패: {e}")
+            self.disconnect_all()
+            self.reload()
+            self.save_state()
+        return {"ok": True, "id": sid}
 
     # ---- connect / disconnect ----
     def _disconnect_locked(self, s: ServerRuntime):
@@ -1096,6 +1363,7 @@ class MCPManager:
                     "version": BRIDGE_VERSION,
                     "port": SERVER_PORT,
                     "configPath": self.config_path,
+                    "localConfigPath": self.local_path,
                     "ollamaUrl": self.ollama_url,
                     "loadError": self.load_error,
                 },
@@ -1283,6 +1551,15 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 return
             res = mgr.call_tool(sid, tool, args)
             self._send_json(200, res)
+            return
+        if path == "/mcp/servers/save":
+            res = mgr.save_server(body)
+            self._send_json(200 if res.get("ok") else 400, res)
+            return
+        if path == "/mcp/servers/delete":
+            sid = str(body.get("id") or "")
+            res = mgr.delete_server(sid)
+            self._send_json(200 if res.get("ok") else 404, res)
             return
         if path == "/mcp/reload":
             mgr.disconnect_all()

@@ -332,6 +332,59 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .dl-text b { font-size: 12.5px; font-weight: 600; font-family: var(--mono); }
 .dl-text em { font-style: normal; font-size: 11.5px; color: var(--muted); }
 
+/* ---------- MCP 추가 모달 ---------- */
+.modal.mcpadd { width: min(600px, 100%); }
+.mcpadd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.mcp-preset-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.mcp-preset-btn:hover { background: var(--hover); border-color: var(--border-strong); }
+.mcp-preset-btn.active { background: var(--active); border-color: var(--text-2); }
+.mcp-preset-btn b { font-size: 13px; font-weight: 650; }
+.mcp-preset-btn span { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.mcpadd-tabs { display: flex; gap: 6px; }
+.mcpadd-tab {
+  padding: 7px 13px; border-radius: 99px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-2); font-size: 12.5px; cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.mcpadd-tab:hover { background: var(--hover); }
+.mcpadd-tab.active { background: var(--active); border-color: var(--border-strong); color: var(--text); font-weight: 600; }
+#mcpPaneForm, #mcpPaneJson { display: flex; flex-direction: column; gap: 14px; }
+.mcpadd-row2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; }
+.mcpadd-error { margin: 0; font-size: 12.5px; color: var(--danger); line-height: 1.5; white-space: pre-wrap; }
+.mcpadd-hint {
+  margin: 0; padding: 9px 11px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--hover);
+  font-size: 12px; line-height: 1.55; color: var(--muted);
+}
+.mcpadd-hint code, .mcp-secret-note code {
+  font-family: var(--mono); font-size: 11.3px;
+  background: var(--inline-code-bg); padding: 1px 5px; border-radius: 5px; color: var(--text-2);
+}
+.mcp-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+.mcp-check input { accent-color: var(--accent); width: 15px; height: 15px; }
+.mcp-secret-note { margin: 0; font-size: 11.5px; color: var(--faint); line-height: 1.5; }
+.mcp-del-btn { width: 28px; height: 28px; border-radius: 8px; margin-left: auto; }
+.mcp-del-btn .ic { width: 14px; height: 14px; }
+.mcp-key-chip {
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  color: var(--accent);
+  border: 1px solid rgba(16, 163, 127, .35);
+  background: rgba(16, 163, 127, .08);
+  padding: 2px 7px; border-radius: 99px;
+}
+@media (max-width: 560px) { .mcpadd-grid, .mcpadd-row2 { grid-template-columns: 1fr; } }
+
 .backdrop { display: none; }
 
 /* ---------- Main ---------- */
@@ -665,6 +718,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
   white-space: nowrap;
 }
 .btn:hover { background: var(--hover); border-color: var(--border-strong); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled:hover { background: transparent; border-color: var(--border); }
+.btn.primary:disabled:hover { background: var(--btn-primary-bg); border-color: transparent; }
 .btn.primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); border-color: transparent; }
 .btn.primary:hover { opacity: .88; background: var(--btn-primary-bg); }
 .btn.danger { background: var(--danger-btn); color: #fff; border-color: transparent; }
@@ -1538,6 +1594,101 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
   </div>
 </div>
 
+<!-- ============ MCP 서버 추가 modal ============ -->
+<div class="modal-backdrop" id="mcpAddModal" role="dialog" aria-modal="true" aria-labelledby="mcpAddTitle" aria-hidden="true">
+  <div class="modal mcpadd" role="document">
+    <div class="modal-head">
+      <h2 id="mcpAddTitle">MCP 서버 추가</h2>
+      <button class="icon-btn" id="mcpAddClose" type="button" aria-label="닫기">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <section class="field">
+        <span class="field-label">원클릭 프리셋</span>
+        <div class="mcpadd-grid" id="mcpPresetGrid">
+          <button class="mcp-preset-btn" type="button" data-mcp-preset="roblox_studio"><b>Roblox Studio</b><span>로컬 · 키 불필요</span></button>
+          <button class="mcp-preset-btn" type="button" data-mcp-preset="github"><b>GitHub</b><span>원격 URL · 토큰 1개</span></button>
+          <button class="mcp-preset-btn" type="button" data-mcp-preset="forgegui"><b>ForgeGUI</b><span>원격 URL · API 키 1개</span></button>
+          <button class="mcp-preset-btn" type="button" data-mcp-preset="tripo"><b>Tripo 3D</b><span>공식 원격 URL</span></button>
+          <button class="mcp-preset-btn" type="button" data-mcp-preset="higgsfield"><b>Higgsfield</b><span>공식 원격 URL</span></button>
+          <button class="mcp-preset-btn" type="button" data-mcp-preset="filesystem"><b>파일 시스템</b><span>로컬 폴더 · npx</span></button>
+        </div>
+        <p class="mcpadd-hint" id="mcpPresetHint">프리셋을 고르면 주소·명령이 자동으로 채워져요. 아래에서 직접 만들어도 됩니다.</p>
+      </section>
+
+      <div class="mcpadd-tabs" role="tablist" aria-label="추가 방식">
+        <button class="mcpadd-tab active" id="mcpTabForm" type="button" role="tab" aria-selected="true">간단 추가</button>
+        <button class="mcpadd-tab" id="mcpTabJson" type="button" role="tab" aria-selected="false">JSON 붙여넣기</button>
+      </div>
+
+      <div id="mcpPaneForm">
+        <section class="field">
+          <label class="field-label" for="mcpFName">이름</label>
+          <input class="text-input" id="mcpFName" type="text" spellcheck="false" autocomplete="off" placeholder="예: GitHub">
+        </section>
+
+        <section class="field">
+          <label class="field-label" for="mcpFTransport">방식</label>
+          <select class="text-input" id="mcpFTransport">
+            <option value="http">HTTP · 원격 URL (Streamable HTTP)</option>
+            <option value="stdio">로컬 명령 · stdio (내 PC에서 실행)</option>
+          </select>
+        </section>
+
+        <div id="mcpRowHttp" class="field" style="gap:14px">
+          <section class="field">
+            <label class="field-label" for="mcpFUrl">MCP 서버 URL</label>
+            <input class="text-input" id="mcpFUrl" type="url" spellcheck="false" autocomplete="off" placeholder="https://…/mcp">
+          </section>
+          <section class="field" id="mcpRowAuth">
+            <label class="field-label" for="mcpFKey"><span id="mcpFKeyLabel">API 키 / 토큰 (선택)</span></label>
+            <div class="mcpadd-row2">
+              <input class="text-input" id="mcpFKey" type="password" spellcheck="false" autocomplete="off" placeholder="붙여넣기 — 비우면 키 없이 저장">
+              <input class="text-input" id="mcpFHeaderName" type="text" spellcheck="false" autocomplete="off" value="Authorization" aria-label="인증 헤더 이름" placeholder="헤더 이름">
+            </div>
+            <p class="mcp-secret-note">키는 이 PC의 <code>mcp-config.local.json</code> 에만 저장되고 사이트·GitHub 로는 전송되지 않아요. 오른쪽 칸은 인증 헤더 이름입니다 (기본 <code>Authorization</code>).</p>
+          </section>
+        </div>
+
+        <div id="mcpRowStdio" class="field" style="gap:14px" hidden>
+          <section class="field">
+            <label class="field-label" for="mcpFCmd">명령어</label>
+            <input class="text-input" id="mcpFCmd" type="text" spellcheck="false" autocomplete="off" placeholder="예: npx 또는 cmd.exe">
+          </section>
+          <section class="field">
+            <label class="field-label" for="mcpFArgs">인자 (한 줄에 하나씩)</label>
+            <textarea class="text-area" id="mcpFArgs" rows="3" spellcheck="false" placeholder="-y&#10;@modelcontextprotocol/server-filesystem&#10;C:\Users\이름\Documents"></textarea>
+          </section>
+          <section class="field">
+            <label class="field-label" for="mcpFEnvName">환경변수 (선택)</label>
+            <div class="mcpadd-row2">
+              <input class="text-input" id="mcpFEnvName" type="text" spellcheck="false" autocomplete="off" placeholder="이름 예: MY_API_KEY" aria-label="환경변수 이름">
+              <input class="text-input" id="mcpFEnvVal" type="password" autocomplete="off" placeholder="값 (비밀값)" aria-label="환경변수 값">
+            </div>
+          </section>
+        </div>
+
+        <label class="mcp-check"><input type="checkbox" id="mcpFEnable" checked> 추가하자마자 켜서 연결 시도하기</label>
+        <p class="mcpadd-error" id="mcpAddError" hidden></p>
+      </div>
+
+      <div id="mcpPaneJson" hidden>
+        <section class="field">
+          <label class="field-label" for="mcpFJson">mcpServers JSON 붙여넣기</label>
+          <textarea class="text-area" id="mcpFJson" rows="7" spellcheck="false" placeholder='{"mcpServers": {"github": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"], "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_..."}}}}'></textarea>
+          <p class="mcpadd-hint">Claude Desktop · Cursor · Codex 등에서 쓰던 <b>mcpServers</b> JSON 묶음을 그대로 붙여넣으면 서버들이 한 번에 추가돼요. 비밀값은 이 PC의 <code>mcp-config.local.json</code> 에만 저장됩니다. (가져온 서버는 꺼진 상태로 추가되니 목록에서 스위치를 켜세요)</p>
+        </section>
+        <p class="mcpadd-error" id="mcpAddJsonError" hidden></p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="mcpAddCancel" type="button">취소</button>
+      <button class="btn primary" id="mcpAddSave" type="button">저장하고 추가</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ MCP drawer ============ -->
 <div class="mcp-backdrop" id="mcpBackdrop" aria-hidden="true"></div>
 <aside class="mcp-drawer" id="mcpDrawer" role="dialog" aria-modal="true" aria-labelledby="mcpTitle" aria-hidden="true">
@@ -1547,6 +1698,9 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
       <h2 id="mcpTitle">MCP 도구</h2>
     </div>
     <div class="mcp-head-actions">
+      <button class="btn sm" id="mcpAddBtn" type="button" title="MCP 서버 추가 (프리셋 · 직접 입력 · JSON 붙여넣기)">
+        <svg class="ic"><use href="#i-plus"/></svg>MCP 추가
+      </button>
       <button class="btn sm" id="mcpRefresh" type="button" title="서버 상태 새로고침 · 꺼진 연결 다시 시도">
         <svg class="ic"><use href="#i-refresh"/></svg>새로고침
       </button>
@@ -2264,6 +2418,13 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     var auto = $('#mcpAutoRead');
     if (!statusEl || !list) return;
     if (auto) auto.checked = !!settings.mcpAutoApproveReadOnly;
+    var addBtn = $('#mcpAddBtn');
+    if (addBtn) {
+      addBtn.disabled = !mcp.bridge;
+      addBtn.title = mcp.bridge
+        ? 'MCP 서버 추가 (프리셋 · 직접 입력 · JSON 붙여넣기)'
+        : '로컬 브리지(start-local-ai.bat)로 열면 MCP 서버를 추가할 수 있어요';
+    }
     if (!mcp.bridge) {
       if (dot) dot.className = 'mcp-bridge-dot bad';
       if (isHostedPage()) {
@@ -2285,7 +2446,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
       return;
     }
     if (!mcp.servers.length) {
-      list.innerHTML = '<div class="mcp-empty">설정된 MCP 서버가 없습니다. <code>mcp-config.json</code> 의 <code>servers</code> 에 서버를 추가한 뒤 새로고침하세요.</div>';
+      list.innerHTML = '<div class="mcp-empty">설정된 MCP 서버가 없습니다. 위의 <b>+ MCP 추가</b> 버튼으로 프리셋을 골라 한 번에 추가해 보세요.</div>';
       return;
     }
     list.innerHTML = mcp.servers.map(function (s) {
@@ -2297,6 +2458,8 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
       } else if (s.enabled && !busy) {
         actions += '<button class="btn sm" type="button" data-mcp-connect="' + escapeHtml(s.id) + '"><svg class="ic"><use href="#i-refresh"/></svg>연결</button>';
       }
+      if (s.hasSecrets) actions += '<span class="mcp-key-chip" title="이 PC의 mcp-config.local.json 에 저장된 키: ' + escapeHtml((s.secretVars || []).join(', ')) + '">키 저장됨</span>';
+      actions += '<button class="icon-btn mcp-del-btn" type="button" data-mcp-delete="' + escapeHtml(s.id) + '" aria-label="' + escapeHtml(s.name) + ' 삭제" title="서버 삭제 (저장한 키도 함께 삭제)"><svg class="ic"><use href="#i-trash"/></svg></button>';
       var missing = (s.missingEnv && s.missingEnv.length) ? '<div class="mcp-server-error">환경변수 미설정: ' + escapeHtml(s.missingEnv.join(', ')) + '</div>' : '';
       var err = (s.error && s.enabled) ? '<div class="mcp-server-error">' + escapeHtml(s.error) + '</div>' : '';
       return '<div class="mcp-server' + (s.enabled ? ' on' : '') + '" data-mcp-id="' + escapeHtml(s.id) + '">' +
@@ -2332,6 +2495,340 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     d.setAttribute('aria-hidden', 'true');
     b.classList.remove('open');
     mcp.drawerOpen = false;
+  }
+
+  /* ============================================================
+     MCP 서버 추가 (프리셋 · 직접 입력 · JSON 붙여넣기 · 삭제)
+     - 저장은 로컬 브리지(127.0.0.1:8765)의 POST /mcp/servers/save 로만 한다.
+     - 비밀값은 그 PC의 mcp-config.local.json 에만 저장되고 사이트/저장소로 나가지 않는다.
+     ============================================================ */
+  var MCP_PRESETS = {
+    roblox_studio: {
+      label: 'Roblox Studio',
+      desc: 'Roblox Studio에 열려 있는 게임의 구조를 읽고 수정합니다. (로컬 stdio)',
+      transport: 'stdio',
+      command: 'cmd.exe',
+      args: ['/c', '%LOCALAPPDATA%\\Roblox\\mcp.bat'],
+      hint: 'Studio에서 Assistant → Manage MCP Servers → <b>"Enable Studio as MCP server"</b> 를 먼저 켜야 동작해요. 키가 필요 없어서 [저장하고 추가]만 누르면 끝!'
+    },
+    github: {
+      label: 'GitHub',
+      desc: 'GitHub 저장소·이슈·PR 를 조회/작성합니다. (공식 원격 MCP)',
+      transport: 'http',
+      url: 'https://api.githubcopilot.com/mcp/',
+      envVar: 'GITHUB_PERSONAL_ACCESS_TOKEN',
+      keyLabel: 'GitHub Personal Access Token (ghp_… / github_pat_…)',
+      hint: 'GitHub → Settings → Developer settings → Personal access tokens 에서 토큰을 만들어 붙여넣으세요. 읽기만 원하면 URL 끝에 <code>/readonly</code> 를 붙이면 돼요.'
+    },
+    forgegui: {
+      label: 'ForgeGUI',
+      desc: 'ForgeGUI ForgeMCP: 에셋 라이브러리 검색·생성·로블록스 게시. (원격 MCP)',
+      transport: 'http',
+      url: 'https://azyjlkhpdgafuobyxoax.supabase.co/functions/v1/forgegui-mcp',
+      envVar: 'FORGEGUI_API_KEY',
+      keyLabel: 'ForgeGUI API Key (fgmcp_…)',
+      hint: 'ForgeGUI에서 발급받은 API 키를 붙여넣으세요. 크레딧을 쓸 수 있으니 읽기 전용 키부터 넣는 걸 추천해요.'
+    },
+    tripo: {
+      label: 'Tripo 3D',
+      desc: 'Tripo Studio 공식 MCP — 3D 모델 생성·편집. (원격 MCP)',
+      transport: 'http',
+      url: 'https://msapi.tripo3d.ai/mcp',
+      envVar: 'TRIPO_API_KEY',
+      keyLabel: 'Tripo API 키 (선택)',
+      hint: '공식 Tripo Studio MCP 주소(<code>https://msapi.tripo3d.ai/mcp</code>)예요. 공식 서버는 OAuth 로그인 방식이라 API 키 없이 저장하면 연결할 때 인증 오류가 날 수 있어요. 키가 있으면 함께 넣어 주세요.'
+    },
+    higgsfield: {
+      label: 'Higgsfield',
+      desc: 'Higgsfield 공식 MCP — 이미지·영상 생성. (원격 MCP)',
+      transport: 'http',
+      url: 'https://mcp.higgsfield.ai/mcp',
+      envVar: 'HIGGSFIELD_API_KEY',
+      keyLabel: 'Higgsfield API 키 (선택)',
+      hint: '공식 Higgsfield MCP 주소(<code>https://mcp.higgsfield.ai/mcp</code>)예요. 공식 서버는 OAuth 로그인 방식이라 API 키 없이 저장하면 연결할 때 인증 오류가 날 수 있어요. 생성은 크레딧을 쓸 수 있어요.'
+    },
+    filesystem: {
+      label: '파일 시스템',
+      desc: '지정한 로컬 폴더의 파일을 읽고 씁니다. (로컬 stdio, npx 필요)',
+      transport: 'stdio',
+      command: 'npx',
+      args: ['-y', '@modelcontextprotocol/server-filesystem', 'C:\\Users\\YOUR_NAME\\Documents'],
+      hint: 'Node.js(npx)가 필요해요. 인자 마지막 줄을 실제로 허용할 폴더 경로로 바꾸세요. 쓰기 권한도 있으니 꼭 필요한 폴더만 지정하세요.'
+    }
+  };
+
+  var mcpAdd = { preset: null, tab: 'form', busy: false };
+
+  function setMcpAddError(id, msg) {
+    var el = $(id);
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.hidden = false; }
+    else { el.textContent = ''; el.hidden = true; }
+  }
+
+  function syncMcpTransportUI() {
+    var t = $('#mcpFTransport').value === 'stdio' ? 'stdio' : 'http';
+    $('#mcpRowHttp').hidden = t !== 'http';
+    $('#mcpRowStdio').hidden = t !== 'stdio';
+  }
+
+  function setMcpAddTab(tab) {
+    mcpAdd.tab = tab === 'json' ? 'json' : 'form';
+    var isJson = mcpAdd.tab === 'json';
+    $('#mcpPaneForm').hidden = isJson;
+    $('#mcpPaneJson').hidden = !isJson;
+    $('#mcpTabForm').classList.toggle('active', !isJson);
+    $('#mcpTabJson').classList.toggle('active', isJson);
+    $('#mcpTabForm').setAttribute('aria-selected', String(!isJson));
+    $('#mcpTabJson').setAttribute('aria-selected', String(isJson));
+    $('#mcpAddSave').textContent = isJson ? '가져오기' : '저장하고 추가';
+    setMcpAddError('#mcpAddError', '');
+    setMcpAddError('#mcpAddJsonError', '');
+  }
+
+  function selectMcpPreset(id) {
+    // 같은 프리셋을 다시 누르면 선택 해제 (직접 입력 모드)
+    if (mcpAdd.preset === id) id = null;
+    mcpAdd.preset = id;
+    $$('#mcpPresetGrid .mcp-preset-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-mcp-preset') === id);
+    });
+    var hint = $('#mcpPresetHint');
+    setMcpAddError('#mcpAddError', '');
+    if (!id) {
+      $('#mcpFName').value = '';
+      $('#mcpFUrl').value = '';
+      $('#mcpFKey').value = '';
+      $('#mcpFHeaderName').value = 'Authorization';
+      $('#mcpFCmd').value = '';
+      $('#mcpFArgs').value = '';
+      $('#mcpFEnvName').value = '';
+      $('#mcpFEnvVal').value = '';
+      $('#mcpFKeyLabel').textContent = 'API 키 / 토큰 (선택)';
+      $('#mcpFKey').placeholder = '붙여넣기 — 비우면 키 없이 저장';
+      if (hint) hint.innerHTML = '프리셋을 고르면 주소·명령이 자동으로 채워져요. 아래에서 직접 만들어도 됩니다.';
+      return;
+    }
+    var p = MCP_PRESETS[id];
+    if (!p) return;
+    $('#mcpFName').value = p.label || '';
+    $('#mcpFTransport').value = p.transport;
+    if (p.transport === 'http') {
+      $('#mcpFUrl').value = p.url || '';
+      $('#mcpFHeaderName').value = 'Authorization';
+      $('#mcpFKeyLabel').textContent = p.keyLabel || 'API 키 / 토큰 (선택)';
+      $('#mcpFKey').value = '';
+      $('#mcpFKey').placeholder = p.envVar ? 'API 키를 붙여넣으세요' : '붙여넣기 — 비우면 키 없이 저장';
+    } else {
+      $('#mcpFCmd').value = p.command || '';
+      $('#mcpFArgs').value = (p.args || []).join('\n');
+      $('#mcpFEnvName').value = '';
+      $('#mcpFEnvVal').value = '';
+    }
+    syncMcpTransportUI();
+    if (hint) hint.innerHTML = p.hint || '';
+  }
+
+  function clearMcpAddForm() {
+    mcpAdd.preset = null;
+    $$('#mcpPresetGrid .mcp-preset-btn').forEach(function (b) { b.classList.remove('active'); });
+    $('#mcpFName').value = '';
+    $('#mcpFTransport').value = 'http';
+    $('#mcpFUrl').value = '';
+    $('#mcpFKey').value = '';
+    $('#mcpFHeaderName').value = 'Authorization';
+    $('#mcpFCmd').value = '';
+    $('#mcpFArgs').value = '';
+    $('#mcpFEnvName').value = '';
+    $('#mcpFEnvVal').value = '';
+    $('#mcpFEnable').checked = true;
+    $('#mcpFJson').value = '';
+    $('#mcpFKeyLabel').textContent = 'API 키 / 토큰 (선택)';
+    $('#mcpFKey').placeholder = '붙여넣기 — 비우면 키 없이 저장';
+    $('#mcpPresetHint').innerHTML = '프리셋을 고르면 주소·명령이 자동으로 채워져요. 아래에서 직접 만들어도 됩니다.';
+    syncMcpTransportUI();
+    setMcpAddTab('form');
+  }
+
+  function openMcpAddModal() {
+    if (!mcp.bridge) {
+      toast('MCP 서버 추가는 로컬 브리지(127.0.0.1:8765)에서만 쓸 수 있어요');
+      return;
+    }
+    clearMcpAddForm();
+    openModal($('#mcpAddModal'));
+    setTimeout(function () { try { $('#mcpFName').focus(); } catch (e) {} }, 60);
+  }
+
+  function closeMcpAddModal() {
+    closeModal($('#mcpAddModal'));
+  }
+
+  function buildMcpPayloadFromForm() {
+    var p = mcpAdd.preset ? MCP_PRESETS[mcpAdd.preset] : null;
+    var name = $('#mcpFName').value.trim();
+    var transport = $('#mcpFTransport').value === 'stdio' ? 'stdio' : 'http';
+    if (!name) name = p ? p.label : '';
+    var payload = { name: name, transport: transport, enabled: !!$('#mcpFEnable').checked };
+    // 프리셋은 정해진 id 로 저장해 이미 있는 같은 이름 서버를 새 것으로 바꿔 쓴다 (중복 방지)
+    if (mcpAdd.preset) payload.id = mcpAdd.preset;
+    if (p) {
+      payload.description = p.desc || '';
+      payload.note = String(p.hint || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    if (transport === 'http') {
+      payload.url = $('#mcpFUrl').value.trim();
+      var key = $('#mcpFKey').value.trim();
+      var hname = $('#mcpFHeaderName').value.trim() || 'Authorization';
+      if (key || (p && p.envVar)) {
+        var envVar = p && p.envVar ? p.envVar : '';
+        if (envVar) {
+          payload.headers = {};
+          payload.headers[hname] = 'Bearer ${' + envVar + '}';
+          if (key) {
+            payload.env = {};
+            payload.env[envVar] = key;
+          }
+        } else {
+          // 리터럴 키는 브리지가 mcp-config.local.json 에만 저장하고 ${VAR} 참조로 바꾼다
+          payload.headers = {};
+          payload.headers[hname] = (hname.toLowerCase() === 'authorization' && key.indexOf(' ') < 0) ? ('Bearer ' + key) : key;
+        }
+      }
+    } else {
+      payload.command = $('#mcpFCmd').value.trim();
+      payload.args = $('#mcpFArgs').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+      var ek = $('#mcpFEnvName').value.trim();
+      var ev = $('#mcpFEnvVal').value;
+      if (ek && ev) { payload.env = {}; payload.env[ek] = ev; }
+    }
+    return payload;
+  }
+
+  function saveMcpServerFromForm() {
+    if (mcpAdd.busy) return;
+    var payload = buildMcpPayloadFromForm();
+    if (payload.transport === 'http' && !payload.url) {
+      setMcpAddError('#mcpAddError', 'MCP 서버 URL 을 입력하세요.');
+      try { $('#mcpFUrl').focus(); } catch (e) {}
+      return;
+    }
+    if (payload.transport === 'stdio' && !payload.command) {
+      setMcpAddError('#mcpAddError', '실행할 명령어(command)를 입력하세요.');
+      try { $('#mcpFCmd').focus(); } catch (e) {}
+      return;
+    }
+    mcpAdd.busy = true;
+    setMcpAddError('#mcpAddError', '');
+    var saveBtn = $('#mcpAddSave');
+    saveBtn.disabled = true;
+    mcpRequest('/mcp/servers/save', { method: 'POST', body: payload }).then(function (res) {
+      mcpAdd.busy = false;
+      saveBtn.disabled = false;
+      closeMcpAddModal();
+      var label = (res && res.server && res.server.name) || payload.name || (res && res.id) || '';
+      toast('"' + label + '" MCP 서버를 추가했어요');
+      return loadMcpServers().then(function () {
+        updateMcpBadge();
+        renderMcpPanel();
+        if (payload.enabled && res && res.id) return connectMcpServer(res.id, false);
+      });
+    }).catch(function (e) {
+      mcpAdd.busy = false;
+      saveBtn.disabled = false;
+      setMcpAddError('#mcpAddError', (e && e.message) ? e.message : String(e));
+    });
+  }
+
+  function importMcpJson() {
+    if (mcpAdd.busy) return;
+    setMcpAddError('#mcpAddJsonError', '');
+    var text = $('#mcpFJson').value.trim();
+    if (!text) { setMcpAddError('#mcpAddJsonError', 'JSON 을 붙여넣어 주세요.'); return; }
+    var data;
+    try { data = JSON.parse(text); } catch (e) { setMcpAddError('#mcpAddJsonError', 'JSON 형식이 올바르지 않습니다: ' + e.message); return; }
+    var map = null;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      if (data.mcpServers && typeof data.mcpServers === 'object' && !Array.isArray(data.mcpServers)) map = data.mcpServers;
+      else if (data.servers && typeof data.servers === 'object' && !Array.isArray(data.servers)) map = data.servers;
+      else if (data.url || data.command) map = { mcp_server: data };
+    }
+    if (!map) {
+      setMcpAddError('#mcpAddJsonError', 'mcpServers 객체를 찾을 수 없어요. 예: {"mcpServers": {"이름": {"command": ...}}}');
+      return;
+    }
+    var ids = Object.keys(map).slice(0, 20);
+    if (!ids.length) { setMcpAddError('#mcpAddJsonError', '추가할 서버가 없습니다.'); return; }
+    var payloads = [];
+    ids.forEach(function (k) {
+      var s = map[k];
+      if (!s || typeof s !== 'object') return;
+      var p = { id: k, name: s.name || k, enabled: false, description: s.description || '' };
+      if (s.url) {
+        p.transport = 'http';
+        p.url = String(s.url);
+        if (s.headers && typeof s.headers === 'object') p.headers = s.headers;
+        else if (s.requestHeaders && typeof s.requestHeaders === 'object') p.headers = s.requestHeaders;
+      } else if (s.command) {
+        p.transport = 'stdio';
+        p.command = Array.isArray(s.command) ? s.command.join(' ') : String(s.command);
+        p.args = Array.isArray(s.args) ? s.args.map(String) : (s.args ? [String(s.args)] : []);
+        if (s.env && typeof s.env === 'object') p.env = s.env;
+        if (s.cwd) p.cwd = String(s.cwd);
+      } else {
+        return;
+      }
+      payloads.push(p);
+    });
+    if (!payloads.length) { setMcpAddError('#mcpAddJsonError', 'url 또는 command 가 있는 서버가 없습니다.'); return; }
+    mcpAdd.busy = true;
+    var saveBtn = $('#mcpAddSave');
+    saveBtn.disabled = true;
+    var saved = 0, failed = [];
+    var chain = Promise.resolve();
+    payloads.forEach(function (p) {
+      chain = chain.then(function () {
+        return mcpRequest('/mcp/servers/save', { method: 'POST', body: p }).then(function () { saved++; }, function (e) {
+          failed.push(p.name + ': ' + ((e && e.message) ? e.message : String(e)));
+        });
+      });
+    });
+    chain.then(function () {
+      mcpAdd.busy = false;
+      saveBtn.disabled = false;
+      if (saved > 0) {
+        closeMcpAddModal();
+        toast('MCP 서버 ' + saved + '개를 가져왔어요. 목록에서 스위치를 켜면 연결됩니다');
+        return loadMcpServers().then(function () { updateMcpBadge(); renderMcpPanel(); });
+      }
+      setMcpAddError('#mcpAddJsonError', failed.join('\n') || '가져오지 못했습니다.');
+    });
+  }
+
+  function deleteMcpServer(id) {
+    var srv = null;
+    mcp.servers.forEach(function (s) { if (s.id === id) srv = s; });
+    if (!srv) return;
+    openConfirm({
+      title: 'MCP 서버 삭제',
+      message: '"' + srv.name + '" 서버를 mcp-config.json 에서 삭제할까요?\n저장해 둔 이 서버의 API 키도 함께 지워집니다.',
+      okLabel: '삭제',
+      onOk: function () {
+        mcp.busy[id] = 'delete';
+        renderMcpPanel();
+        mcpRequest('/mcp/servers/delete', { method: 'POST', body: { id: id } }).then(function () {
+          delete mcp.busy[id];
+          toast('"' + srv.name + '" 서버를 삭제했습니다');
+          return loadMcpServers();
+        }).catch(function (e) {
+          delete mcp.busy[id];
+          mcp.error = (e && e.message) ? e.message : String(e);
+        }).then(function () {
+          updateMcpBadge();
+          renderMcpPanel();
+        });
+      }
+    });
   }
 
   /* ---- active tools → Ollama tool schema ---- */
@@ -4141,9 +4638,32 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
       toggleMcpServer(cb.getAttribute('data-mcp-toggle'), !!cb.checked);
     });
     $('#mcpServerList').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-mcp-delete]');
+      if (del) { deleteMcpServer(del.getAttribute('data-mcp-delete')); return; }
       var b = e.target.closest('[data-mcp-connect]');
       if (!b) return;
       connectMcpServer(b.getAttribute('data-mcp-connect'), false);
+    });
+
+    // MCP 추가 모달
+    $('#mcpAddBtn').addEventListener('click', openMcpAddModal);
+    $('#mcpAddClose').addEventListener('click', closeMcpAddModal);
+    $('#mcpAddCancel').addEventListener('click', closeMcpAddModal);
+    $('#mcpAddSave').addEventListener('click', function () {
+      if (mcpAdd.tab === 'json') importMcpJson(); else saveMcpServerFromForm();
+    });
+    $('#mcpTabForm').addEventListener('click', function () { setMcpAddTab('form'); });
+    $('#mcpTabJson').addEventListener('click', function () { setMcpAddTab('json'); });
+    $('#mcpPresetGrid').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mcp-preset]');
+      if (!b) return;
+      setMcpAddTab('form');
+      selectMcpPreset(b.getAttribute('data-mcp-preset'));
+    });
+    $('#mcpFTransport').addEventListener('change', syncMcpTransportUI);
+    var mcpAddModal = $('#mcpAddModal');
+    mcpAddModal.addEventListener('mousedown', function (e) {
+      if (e.target === mcpAddModal) closeMcpAddModal();
     });
 
     $('#modelSelect').addEventListener('change', function () {
@@ -4346,6 +4866,7 @@ html[data-theme="light"] .bubble-att { background: rgba(0, 0, 0, .06); }
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (isOpen(confirmModal)) { e.preventDefault(); closeConfirm(); return; }
+      if (isOpen($('#mcpAddModal'))) { e.preventDefault(); closeMcpAddModal(); return; }
       if (isOpen(settingsModal)) { e.preventDefault(); closeModal(settingsModal); return; }
       if (mcp.drawerOpen) { e.preventDefault(); closeMcpDrawer(); }
     });

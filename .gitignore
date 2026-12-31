@@ -1,0 +1,7 @@
+# 내 PC에만 생기는 파일 (설정·비밀값·상태) — 절대 커밋하지 않는다
+mcp-config.json
+mcp-config.local.json
+mcp-config.state.json
+*.tmp
+__pycache__/
+*.pyc
