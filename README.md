@@ -3,7 +3,7 @@
 내 PC에서 돌아가는 **Ollama**(`http://localhost:11434`)와 대화하는 웹 채팅 앱입니다.
 브라우저만 있으면 바로 쓸 수 있고, 대화 내용은 **이 브라우저(localStorage)에만** 저장됩니다.
 
-- **공개 사이트 (Vercel)**: <!-- LIVE_URL -->
+- **공개 사이트 (Vercel)**: https://local-ai-chat-quabo14s-projects.vercel.app
 - **소스 (GitHub)**: https://github.com/QUABO14/local-ai-chat
 
 ## 바로 사용하기 (일반 채팅)
@@ -14,7 +14,7 @@
 4. 처음 한 번, 사이트 주소를 Ollama에 허용합니다 (PowerShell):
 
    ```powershell
-   setx OLLAMA_ORIGINS "https://<사이트-주소>"
+   setx OLLAMA_ORIGINS "https://local-ai-chat-quabo14s-projects.vercel.app"
    ```
 
    실행 후 작업 표시줄에서 Ollama를 **완전히 종료했다가 다시 실행**하세요.
